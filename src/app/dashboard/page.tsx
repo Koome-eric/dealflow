@@ -14,51 +14,37 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { useCollection, useFirestore } from "@/firebase";
-import { collection, query, where, orderBy, limit } from "firebase/firestore";
-import { Transaction, Task, Activity } from "@/types";
-import { format, isWithinInterval, addDays, parseISO } from "date-fns";
+import { format, addDays, parseISO, subDays } from "date-fns";
+
+// Dummy Data for Presentation
+const DUMMY_TRANSACTIONS = [
+  { id: "tx_1", propertyAddress: "123 Elm Street, Springfield, IL", dealType: "financing", status: "active", closingDate: addDays(new Date(), 15).toISOString(), createdAt: subDays(new Date(), 5).toISOString() },
+  { id: "tx_2", propertyAddress: "456 Oak Avenue, Metropolis, NY", dealType: "cash", status: "active", closingDate: addDays(new Date(), 5).toISOString(), createdAt: subDays(new Date(), 10).toISOString() },
+  { id: "tx_3", propertyAddress: "789 Pine Road, Gotham City, NJ", dealType: "financing", status: "active", closingDate: addDays(new Date(), 25).toISOString(), createdAt: subDays(new Date(), 2).toISOString() },
+  { id: "tx_4", propertyAddress: "101 Maple Lane, Star City, WA", dealType: "financing", status: "closed", closingDate: subDays(new Date(), 2).toISOString(), createdAt: subDays(new Date(), 45).toISOString() },
+  { id: "tx_5", propertyAddress: "202 Birch Court, Central City, MO", dealType: "cash", status: "active", closingDate: addDays(new Date(), 12).toISOString(), createdAt: subDays(new Date(), 1).toISOString() },
+];
+
+const DUMMY_TASKS = [
+  { id: "task_1", title: "Review Earnest Money Receipt", dueDate: new Date().toISOString(), status: "pending", assignedRole: "Coordinator" },
+  { id: "task_2", title: "Schedule Home Inspection", dueDate: subDays(new Date(), 1).toISOString(), status: "pending", assignedRole: "Buyer Agent" },
+  { id: "task_3", title: "Order Appraisal", dueDate: addDays(new Date(), 2).toISOString(), status: "pending", assignedRole: "Listing Agent" },
+];
+
+const DUMMY_ACTIVITIES = [
+  { id: "act_1", type: "email", description: "Sent 'Welcome Email' to John Doe (Buyer)", createdAt: subDays(new Date(), 1).toISOString() },
+  { id: "act_2", type: "system", description: "New transaction created: 202 Birch Court", createdAt: subDays(new Date(), 1).toISOString() },
+  { id: "act_3", type: "update", description: "Closing date pushed to Dec 20th", createdAt: subDays(new Date(), 2).toISOString() },
+  { id: "act_4", type: "note", description: "Buyer requested early possession info", createdAt: subDays(new Date(), 3).toISOString() },
+];
 
 export default function DashboardPage() {
-  const db = useFirestore();
-
-  const txQuery = useMemo(() => db ? query(collection(db, "transactions")) : null, [db]);
-  const tasksQuery = useMemo(() => db ? query(collection(db, "tasks"), where("status", "==", "pending")) : null, [db]);
-  const recentActivitiesQuery = useMemo(() => 
-    db ? query(collection(db, "activities"), orderBy("createdAt", "desc"), limit(5)) : null, 
-  [db]);
-
-  const { data: transactions, loading: loadingTx } = useCollection<Transaction>(txQuery);
-  const { data: tasks, loading: loadingTasks } = useCollection<Task>(tasksQuery);
-  const { data: activities, loading: loadingActivities } = useCollection<Activity>(recentActivitiesQuery);
-
-  const stats = useMemo(() => {
-    if (!transactions || !tasks) return { active: 0, closings: 0, dueToday: 0, overdue: 0 };
-    
-    const now = new Date();
-    const thirtyDaysFromNow = addDays(now, 30);
-    
-    return {
-      active: transactions.filter(t => t.status === 'active').length,
-      closings: transactions.filter(t => {
-        const closing = parseISO(t.closingDate);
-        return t.status === 'active' && isWithinInterval(closing, { start: now, end: thirtyDaysFromNow });
-      }).length,
-      dueToday: tasks.filter(t => {
-        const due = parseISO(t.dueDate);
-        return due.toDateString() === now.toDateString();
-      }).length,
-      overdue: tasks.filter(t => parseISO(t.dueDate) < now).length,
-    };
-  }, [transactions, tasks]);
-
-  if (loadingTx || loadingTasks) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  const stats = {
+    active: 4,
+    closings: 3,
+    dueToday: 1,
+    overdue: 1,
+  };
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -123,7 +109,7 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {transactions?.slice(0, 5).map((item) => (
+              {DUMMY_TRANSACTIONS.slice(0, 5).map((item) => (
                 <Link key={item.id} href={`/transactions/${item.id}`}>
                   <div className="flex items-center justify-between p-4 rounded-lg border border-border/50 bg-background/50 hover:bg-background transition-colors cursor-pointer group mb-2">
                     <div className="flex flex-col">
@@ -134,7 +120,7 @@ export default function DashboardPage() {
                       <div className="text-right flex flex-col">
                         <span className="text-xs font-medium">Closing</span>
                         <span className="text-xs text-muted-foreground">
-                          {item.closingDate ? format(parseISO(item.closingDate), "MMM d") : "TBD"}
+                          {format(parseISO(item.closingDate), "MMM d")}
                         </span>
                       </div>
                       <ArrowUpRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -142,9 +128,6 @@ export default function DashboardPage() {
                   </div>
                 </Link>
               ))}
-              {(!transactions || transactions.length === 0) && (
-                <p className="text-center py-12 text-sm text-muted-foreground">No transactions found. Create your first deal!</p>
-              )}
             </div>
           </CardContent>
         </Card>
@@ -156,7 +139,7 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
-              {activities?.map((activity) => (
+              {DUMMY_ACTIVITIES.map((activity) => (
                 <div key={activity.id} className="flex gap-4">
                   <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold shrink-0 text-primary uppercase">
                     {activity.type.substring(0, 2)}
@@ -169,9 +152,6 @@ export default function DashboardPage() {
                   </div>
                 </div>
               ))}
-              {(!activities || activities.length === 0) && (
-                <p className="text-center py-12 text-sm text-muted-foreground">No recent activity.</p>
-              )}
             </div>
           </CardContent>
         </Card>

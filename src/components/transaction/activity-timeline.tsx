@@ -1,13 +1,9 @@
 
 "use client";
 
-import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { History, Mail, FileText, Settings, StickyNote, Loader2 } from "lucide-react";
-import { useCollection, useFirestore } from "@/firebase";
-import { collection, query, where, orderBy } from "firebase/firestore";
-import { Activity } from "@/types";
-import { format, parseISO } from "date-fns";
+import { History, Mail, FileText, Settings, StickyNote } from "lucide-react";
+import { format, parseISO, subDays } from "date-fns";
 
 const ICONS: Record<string, any> = {
   email: Mail,
@@ -16,22 +12,14 @@ const ICONS: Record<string, any> = {
   system: Settings,
 };
 
+const DUMMY_ACTIVITIES = [
+  { id: "act_1", type: "email", description: "Sent 'Welcome Email' to John Doe (Buyer)", createdAt: subDays(new Date(), 1).toISOString() },
+  { id: "act_2", type: "system", description: "Added Robert Johnson as Attorney", createdAt: subDays(new Date(), 2).toISOString() },
+  { id: "act_3", type: "update", description: "Critical dates updated. 5 task deadlines recalculated.", createdAt: subDays(new Date(), 3).toISOString() },
+  { id: "act_4", type: "system", description: "New transaction created with template: Seller Rep - Financing", createdAt: subDays(new Date(), 5).toISOString() },
+];
+
 export function ActivityTimeline({ transactionId }: { transactionId: string }) {
-  const db = useFirestore();
-  
-  const activitiesQuery = useMemo(() => {
-    if (!db) return null;
-    return query(
-      collection(db, "activities"), 
-      where("transactionId", "==", transactionId),
-      orderBy("createdAt", "desc")
-    );
-  }, [db, transactionId]);
-
-  const { data: activities, loading } = useCollection<Activity>(activitiesQuery);
-
-  if (loading) return <div className="p-8 text-center"><Loader2 className="animate-spin inline-block mr-2" /> Loading timeline...</div>;
-
   return (
     <Card className="border-none shadow-sm">
       <CardHeader className="border-b pb-4">
@@ -41,7 +29,7 @@ export function ActivityTimeline({ transactionId }: { transactionId: string }) {
       </CardHeader>
       <CardContent className="pt-8">
         <div className="relative space-y-8 before:absolute before:inset-0 before:ml-4 before:-translate-x-px before:h-full before:w-0.5 before:bg-gradient-to-b before:from-primary/20 before:via-primary/10 before:to-transparent">
-          {activities?.map((item) => {
+          {DUMMY_ACTIVITIES.map((item) => {
             const Icon = ICONS[item.type] || History;
             return (
               <div key={item.id} className="relative flex items-start pl-10 group">
@@ -58,9 +46,6 @@ export function ActivityTimeline({ transactionId }: { transactionId: string }) {
               </div>
             );
           })}
-          {(!activities || activities.length === 0) && (
-            <p className="text-center text-sm text-muted-foreground ml-10">No recent activity.</p>
-          )}
         </div>
       </CardContent>
     </Card>

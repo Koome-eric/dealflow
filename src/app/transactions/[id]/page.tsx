@@ -24,32 +24,24 @@ import { EmailPanel } from "@/components/transaction/email-panel";
 import { DocumentsPanel } from "@/components/transaction/documents-panel";
 import { ActivityTimeline } from "@/components/transaction/activity-timeline";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useDoc, useFirestore } from "@/firebase";
-import { doc } from "firebase/firestore";
-import { Transaction } from "@/types";
+import { addDays, subDays } from "date-fns";
+
+const DUMMY_TRANSACTION = {
+  id: "tx_presentation",
+  propertyAddress: "123 Elm Street, Springfield, IL",
+  dealType: "financing",
+  status: "active",
+  listingDate: subDays(new Date(), 20).toISOString(),
+  bindingDate: subDays(new Date(), 5).toISOString(),
+  closingDate: addDays(new Date(), 30).toISOString(),
+  dueDiligenceDeadline: addDays(new Date(), 10).toISOString(),
+  earnestMoneyDeadline: addDays(new Date(), 3).toISOString(),
+  appraisalDeadline: addDays(new Date(), 15).toISOString(),
+  createdAt: subDays(new Date(), 21).toISOString(),
+};
 
 export default function TransactionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const db = useFirestore();
-  const transactionDocRef = db ? doc(db, "transactions", id) : null;
-  const { data: transaction, loading, error } = useDoc<Transaction>(transactionDocRef);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (error || !transaction) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full gap-4">
-        <p className="text-muted-foreground">Transaction not found or permission denied.</p>
-        <Button asChild><Link href="/transactions">Back to Transactions</Link></Button>
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-col h-full overflow-hidden animate-in fade-in duration-700">
@@ -71,14 +63,14 @@ export default function TransactionDetailPage({ params }: { params: Promise<{ id
               </div>
               <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-3">
-                  <h2 className="text-2xl font-bold tracking-tight">{transaction.propertyAddress}</h2>
+                  <h2 className="text-2xl font-bold tracking-tight">{DUMMY_TRANSACTION.propertyAddress}</h2>
                   <Badge className="bg-primary/10 text-primary hover:bg-primary/20 border-primary/20 capitalize font-semibold">
-                    {transaction.status}
+                    {DUMMY_TRANSACTION.status}
                   </Badge>
                 </div>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground font-medium">
                   <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-accent" /> Property File</span>
-                  <span className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> {transaction.dealType.toUpperCase()}</span>
+                  <span className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> {DUMMY_TRANSACTION.dealType.toUpperCase()}</span>
                 </div>
               </div>
             </div>
@@ -118,7 +110,7 @@ export default function TransactionDetailPage({ params }: { params: Promise<{ id
 
           {/* Right Column: Side Panels */}
           <div className="lg:col-span-4 space-y-8">
-            <DatesPanel transaction={transaction} />
+            <DatesPanel transaction={DUMMY_TRANSACTION as any} />
             <ParticipantsPanel transactionId={id} />
             <EmailPanel transactionId={id} />
           </div>

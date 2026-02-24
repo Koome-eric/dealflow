@@ -20,9 +20,6 @@ import { format, addDays } from "date-fns";
 import { CalendarIcon, Loader2, Sparkles, Home, FileText, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { generateTransactionChecklist } from "@/ai/flows/generate-transaction-checklist-flow";
-import { useFirestore, useUser } from "@/firebase";
-import { collection, doc, writeBatch } from "firebase/firestore";
 
 const TEMPLATES = [
   { id: 'seller-cash', name: 'Seller Rep - Cash Buyer', desc: 'Accelerated workflow for cash transactions' },
@@ -33,13 +30,8 @@ const TEMPLATES = [
 
 export default function NewTransactionPage() {
   const router = useRouter();
-  const db = useFirestore();
-  const { user } = useUser();
-  
   const [loading, setLoading] = useState(false);
   const [address, setAddress] = useState("");
-  const [dealType, setDealType] = useState<"cash" | "financing">("financing");
-  const [propertyType, setPropertyType] = useState<"residential" | "commercial">("residential");
   const [selectedTemplate, setSelectedTemplate] = useState("seller-finance");
   
   const [dates, setDates] = useState({
@@ -57,96 +49,18 @@ export default function NewTransactionPage() {
     }
   };
 
-  const handleCreate = async () => {
+  const handleCreate = () => {
     if (!address) {
       toast({ title: "Address required", description: "Please enter a property address.", variant: "destructive" });
       return;
     }
 
-    if (!db) {
-      toast({ title: "Error", description: "Database not connected. Please refresh.", variant: "destructive" });
-      return;
-    }
-
     setLoading(true);
-    try {
-      const batch = writeBatch(db);
-      const txRef = doc(collection(db, "transactions"));
-      const transactionId = txRef.id;
-
-      const criticalDatesStrings = {
-        listingDate: format(dates.listingDate, "yyyy-MM-dd"),
-        bindingDate: format(dates.bindingDate, "yyyy-MM-dd"),
-        closingDate: format(dates.closingDate, "yyyy-MM-dd"),
-        dueDiligenceDeadline: format(dates.dueDiligenceDeadline, "yyyy-MM-dd"),
-        earnestMoneyDeadline: format(dates.earnestMoneyDeadline, "yyyy-MM-dd"),
-        appraisalDeadline: dates.appraisalDeadline ? format(dates.appraisalDeadline, "yyyy-MM-dd") : null,
-      };
-
-      const templateName = TEMPLATES.find(t => t.id === selectedTemplate)?.name || "Standard";
-
-      // 1. Generate Checklist via AI
-      const { tasks: aiTasks } = await generateTransactionChecklist({
-        dealType,
-        propertyType,
-        transactionContext: `Workflow Template: ${templateName} for ${address}`,
-        criticalDates: criticalDatesStrings,
-      });
-
-      // 2. Queue Transaction Save
-      batch.set(txRef, {
-        propertyAddress: address,
-        dealType,
-        propertyType,
-        listingDate: dates.listingDate.toISOString(),
-        bindingDate: dates.bindingDate.toISOString(),
-        closingDate: dates.closingDate.toISOString(),
-        dueDiligenceDeadline: dates.dueDiligenceDeadline.toISOString(),
-        earnestMoneyDeadline: dates.earnestMoneyDeadline.toISOString(),
-        appraisalDeadline: dates.appraisalDeadline?.toISOString() || null,
-        status: "active",
-        createdBy: user?.uid || "system",
-        createdAt: new Date().toISOString(),
-      });
-
-      // 3. Queue AI Generated Tasks
-      for (const task of aiTasks) {
-        const taskRef = doc(collection(db, "tasks"));
-        const refDate = (dates as any)[task.offsetFromDate.dateReference] || dates.bindingDate;
-        const calculatedDueDate = addDays(new Date(refDate), task.offsetFromDate.offsetDays);
-        
-        batch.set(taskRef, {
-          transactionId,
-          title: task.title,
-          description: task.description,
-          dueDate: calculatedDueDate.toISOString(),
-          status: "pending",
-          assignedRole: task.assignedRole,
-          offsetFromDate: task.offsetFromDate,
-          createdAt: new Date().toISOString(),
-        });
-      }
-
-      // 4. Queue Activity Log
-      const activityRef = doc(collection(db, "activities"));
-      batch.set(activityRef, {
-        transactionId,
-        type: "system",
-        description: `New transaction created with template: ${templateName}`,
-        createdBy: user?.uid || "system",
-        createdAt: new Date().toISOString(),
-      });
-
-      // 5. Commit all changes at once for maximum speed
-      await batch.commit();
-
-      toast({ title: "Success", description: "Transaction ready." });
-      router.push(`/transactions/${transactionId}`);
-    } catch (error) {
-      console.error(error);
-      toast({ title: "Error", description: "Failed to create transaction.", variant: "destructive" });
-      setLoading(false);
-    }
+    // Simulate instant creation for demo
+    setTimeout(() => {
+      toast({ title: "Success", description: "Transaction ready (Demo Mode)." });
+      router.push(`/transactions/demo_tx_id`);
+    }, 800);
   };
 
   return (
@@ -175,32 +89,6 @@ export default function NewTransactionPage() {
                   className="bg-muted/30"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Deal Financing</Label>
-                  <Select value={dealType} onValueChange={(v: any) => setDealType(v)}>
-                    <SelectTrigger className="bg-muted/30">
-                      <SelectValue placeholder="Select type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="cash">Cash Deal</SelectItem>
-                      <SelectItem value="financing">Financing / Mortgage</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>Asset Type</Label>
-                  <Select value={propertyType} onValueChange={(v: any) => setPropertyType(v)}>
-                    <SelectTrigger className="bg-muted/30">
-                      <SelectValue placeholder="Select type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="residential">Residential Home</SelectItem>
-                      <SelectItem value="commercial">Commercial Property</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
             </CardContent>
           </Card>
 
@@ -215,11 +103,7 @@ export default function NewTransactionPage() {
                 {TEMPLATES.map((t) => (
                   <div 
                     key={t.id}
-                    onClick={() => {
-                      setSelectedTemplate(t.id);
-                      if (t.id.includes('cash')) setDealType('cash');
-                      else setDealType('financing');
-                    }}
+                    onClick={() => setSelectedTemplate(t.id)}
                     className={cn(
                       "p-4 rounded-xl border-2 transition-all cursor-pointer hover:bg-muted/50",
                       selectedTemplate === t.id ? "border-primary bg-primary/5 shadow-md" : "border-border/50 bg-card"
