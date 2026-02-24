@@ -21,7 +21,9 @@ import {
   ChevronRight,
   Calendar,
   Layers,
-  ArrowRight
+  ArrowRight,
+  Trash2,
+  Pencil
 } from "lucide-react";
 import Link from "next/link";
 import { 
@@ -32,8 +34,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { format, addDays, parseISO, subDays } from "date-fns";
 import { Progress } from "@/components/ui/progress";
+import { toast } from "@/hooks/use-toast";
 
-const DUMMY_TRANSACTIONS = [
+const INITIAL_TRANSACTIONS = [
   { id: "tx_1", propertyAddress: "123 Elm Street, Springfield, IL", dealType: "financing", status: "active", closingDate: addDays(new Date(), 15).toISOString(), createdAt: subDays(new Date(), 5).toISOString(), progress: 65 },
   { id: "tx_2", propertyAddress: "456 Oak Avenue, Metropolis, NY", dealType: "cash", status: "active", closingDate: addDays(new Date(), 5).toISOString(), createdAt: subDays(new Date(), 10).toISOString(), progress: 90 },
   { id: "tx_3", propertyAddress: "789 Pine Road, Gotham City, NJ", dealType: "financing", status: "active", closingDate: addDays(new Date(), 25).toISOString(), createdAt: subDays(new Date(), 2).toISOString(), progress: 20 },
@@ -43,12 +46,22 @@ const DUMMY_TRANSACTIONS = [
 
 export default function TransactionsPage() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
 
   const filteredTransactions = useMemo(() => {
-    return DUMMY_TRANSACTIONS.filter(tx => 
+    return transactions.filter(tx => 
       tx.propertyAddress.toLowerCase().includes(searchTerm.toLowerCase())
     );
-  }, [searchTerm]);
+  }, [searchTerm, transactions]);
+
+  const handleDelete = (id: string) => {
+    setTransactions(prev => prev.filter(t => t.id !== id));
+    toast({ title: "Transaction Archived", variant: "destructive" });
+  };
+
+  const handleEdit = (id: string) => {
+    toast({ title: "Redirecting...", description: "Opening edit interface for property details." });
+  };
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-7xl mx-auto">
@@ -74,7 +87,7 @@ export default function TransactionsPage() {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <Button variant="outline" className="h-12 bg-card border-none shadow-sm rounded-xl px-6">
+        <Button variant="outline" className="h-12 bg-card border-none shadow-sm rounded-xl px-6" onClick={() => toast({ title: "Filter Applied", description: "Filtering by Active Status only." })}>
           <Filter className="mr-2 h-4 w-4" /> Advance Filters
         </Button>
       </div>
@@ -129,11 +142,15 @@ export default function TransactionsPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="border-none shadow-xl rounded-xl p-1">
-                        <DropdownMenuItem asChild className="rounded-lg">
+                        <DropdownMenuItem asChild className="rounded-lg gap-2">
                           <Link href={`/transactions/${tx.id}`}>Workspace</Link>
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="rounded-lg font-medium">Edit Details</DropdownMenuItem>
-                        <DropdownMenuItem className="rounded-lg text-destructive font-bold">Archive File</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleEdit(tx.id)} className="rounded-lg gap-2">
+                          <Pencil className="size-3" /> Edit Details
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleDelete(tx.id)} className="rounded-lg gap-2 text-destructive font-bold">
+                          <Trash2 className="size-3" /> Archive File
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                     <Link href={`/transactions/${tx.id}`} className="flex items-center justify-center h-9 w-9 bg-primary/5 rounded-full opacity-0 group-hover:opacity-100 transition-all text-primary">

@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Clock, MoreVertical, Plus, Sparkles, Calendar as CalendarIcon } from "lucide-react";
+import { CheckCircle2, Clock, MoreVertical, Plus, Sparkles, Calendar as CalendarIcon, Trash2, Pencil, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format, isPast, parseISO, startOfDay, addDays } from "date-fns";
 import { toast } from "@/hooks/use-toast";
@@ -31,13 +31,19 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ParticipantRole } from "@/types";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const INITIAL_TASKS = [
-  { id: "task_1", title: "Review Earnest Money Receipt", dueDate: new Date().toISOString(), status: "pending", assignedRole: "Coordinator" },
-  { id: "task_2", title: "Schedule Home Inspection", dueDate: addDays(new Date(), 2).toISOString(), status: "pending", assignedRole: "Buyer Agent" },
-  { id: "task_3", title: "Order Appraisal", dueDate: addDays(new Date(), 5).toISOString(), status: "pending", assignedRole: "Listing Agent" },
-  { id: "task_4", title: "Verify Title Commitment", dueDate: addDays(new Date(), 7).toISOString(), status: "pending", assignedRole: "Attorney" },
-  { id: "task_5", title: "Confirm Wire Instructions", dueDate: addDays(new Date(), 25).toISOString(), status: "pending", assignedRole: "Coordinator" },
+  { id: "task_1", title: "Review Earnest Money Receipt", dueDate: new Date().toISOString(), status: "pending", assignedRole: "Coordinator" as ParticipantRole },
+  { id: "task_2", title: "Schedule Home Inspection", dueDate: addDays(new Date(), 2).toISOString(), status: "pending", assignedRole: "Buyer Agent" as ParticipantRole },
+  { id: "task_3", title: "Order Appraisal", dueDate: addDays(new Date(), 5).toISOString(), status: "pending", assignedRole: "Listing Agent" as ParticipantRole },
+  { id: "task_4", title: "Verify Title Commitment", dueDate: addDays(new Date(), 7).toISOString(), status: "pending", assignedRole: "Attorney" as ParticipantRole },
+  { id: "task_5", title: "Confirm Wire Instructions", dueDate: addDays(new Date(), 25).toISOString(), status: "pending", assignedRole: "Coordinator" as ParticipantRole },
 ];
 
 const ROLES: ParticipantRole[] = ['Seller', 'Buyer', 'Listing Agent', 'Buyer Agent', 'Attorney', 'Coordinator'];
@@ -45,6 +51,9 @@ const ROLES: ParticipantRole[] = ['Seller', 'Buyer', 'Listing Agent', 'Buyer Age
 export function TaskList({ transactionId }: { transactionId: string }) {
   const [tasks, setTasks] = useState(INITIAL_TASKS);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
   const [newTask, setNewTask] = useState({
     title: "",
     assignedRole: "Coordinator" as ParticipantRole,
@@ -69,23 +78,40 @@ export function TaskList({ transactionId }: { transactionId: string }) {
       toast({ title: "Title required", variant: "destructive" });
       return;
     }
+    setLoading(true);
+    setTimeout(() => {
+      const task = {
+        id: `task_${Date.now()}`,
+        title: newTask.title,
+        dueDate: newTask.dueDate.toISOString(),
+        status: "pending" as const,
+        assignedRole: newTask.assignedRole
+      };
+      setTasks(prev => [...prev, task]);
+      setIsAddOpen(false);
+      setNewTask({ title: "", assignedRole: "Coordinator", dueDate: new Date() });
+      setLoading(false);
+      toast({ title: "Task Added", description: "New milestone inserted into workflow." });
+    }, 600);
+  };
 
-    const task = {
-      id: `task_${Date.now()}`,
-      title: newTask.title,
-      dueDate: newTask.dueDate.toISOString(),
-      status: "pending" as const,
-      assignedRole: newTask.assignedRole
-    };
+  const handleUpdateTask = () => {
+    setLoading(true);
+    setTimeout(() => {
+      setTasks(prev => prev.map(t => t.id === editingTask.id ? editingTask : t));
+      setIsEditOpen(false);
+      setLoading(false);
+      toast({ title: "Task Updated" });
+    }, 600);
+  };
 
-    setTasks(prev => [...prev, task]);
-    setIsAddOpen(false);
-    setNewTask({ title: "", assignedRole: "Coordinator", dueDate: new Date() });
-    toast({ title: "Task Added", description: "New milestone inserted into workflow." });
+  const handleDeleteTask = (id: string) => {
+    setTasks(prev => prev.filter(t => t.id !== id));
+    toast({ title: "Task Removed", variant: "destructive" });
   };
 
   const completedCount = tasks.filter(t => t.status === 'completed').length;
-  const progress = (completedCount / tasks.length) * 100;
+  const progress = tasks.length > 0 ? (completedCount / tasks.length) * 100 : 0;
 
   return (
     <Card className="border-none shadow-sm overflow-hidden">
@@ -116,9 +142,8 @@ export function TaskList({ transactionId }: { transactionId: string }) {
             </DialogHeader>
             <div className="grid gap-6 py-4">
               <div className="space-y-2">
-                <Label htmlFor="title" className="text-xs font-bold uppercase text-muted-foreground">Milestone Description</Label>
+                <Label className="text-xs font-bold uppercase text-muted-foreground">Milestone Description</Label>
                 <Input
-                  id="title"
                   placeholder="e.g. Confirm termite inspection"
                   className="bg-muted/20 border-none"
                   value={newTask.title}
@@ -133,7 +158,7 @@ export function TaskList({ transactionId }: { transactionId: string }) {
                     onValueChange={(v) => setNewTask(prev => ({ ...prev, assignedRole: v as ParticipantRole }))}
                   >
                     <SelectTrigger className="bg-muted/20 border-none">
-                      <SelectValue placeholder="Select Role" />
+                      <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {ROLES.map(role => (
@@ -164,9 +189,8 @@ export function TaskList({ transactionId }: { transactionId: string }) {
               </div>
             </div>
             <DialogFooter className="border-t pt-4">
-              <Button variant="ghost" className="font-bold text-xs uppercase" onClick={() => setIsAddOpen(false)}>Cancel</Button>
-              <Button onClick={handleAddTask} className="bg-primary hover:bg-primary/90 px-8 rounded-full font-black text-xs uppercase tracking-widest">
-                Add to Checklist
+              <Button onClick={handleAddTask} disabled={loading} className="bg-primary hover:bg-primary/90 px-8 rounded-full font-black text-xs uppercase tracking-widest">
+                {loading ? <Loader2 className="animate-spin" /> : "Add to Checklist"}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -214,14 +238,88 @@ export function TaskList({ transactionId }: { transactionId: string }) {
                     Action Required
                   </Badge>
                 )}
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+                      <MoreVertical className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="p-1 border-none shadow-xl rounded-xl">
+                    <DropdownMenuItem onClick={() => { setEditingTask(task); setIsEditOpen(true); }} className="rounded-lg gap-2">
+                      <Pencil className="size-3" /> Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleDeleteTask(task.id)} className="rounded-lg gap-2 text-destructive">
+                      <Trash2 className="size-3" /> Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
           );
         })}
       </CardContent>
+
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="border-none shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-primary font-black uppercase tracking-widest text-sm">
+              <Pencil className="h-4 w-4" /> Edit Milestone
+            </DialogTitle>
+          </DialogHeader>
+          {editingTask && (
+            <div className="grid gap-6 py-4">
+              <div className="space-y-2">
+                <Label className="text-xs font-bold uppercase text-muted-foreground">Description</Label>
+                <Input
+                  value={editingTask.title}
+                  onChange={(e) => setEditingTask({ ...editingTask, title: e.target.value })}
+                  className="bg-muted/20 border-none"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-xs font-bold uppercase text-muted-foreground">Assigned Role</Label>
+                  <Select
+                    value={editingTask.assignedRole}
+                    onValueChange={(v: any) => setEditingTask({ ...editingTask, assignedRole: v })}
+                  >
+                    <SelectTrigger className="bg-muted/20 border-none">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ROLES.map(role => <SelectItem key={role} value={role}>{role}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs font-bold uppercase text-muted-foreground">Target Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" className="w-full justify-start text-left font-normal bg-muted/20 border-none">
+                        <CalendarIcon className="mr-2 h-3 w-3 text-primary" />
+                        {format(parseISO(editingTask.dueDate), "MMM d")}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={parseISO(editingTask.dueDate)}
+                        onSelect={(d) => d && setEditingTask({ ...editingTask, dueDate: d.toISOString() })}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter className="border-t pt-4">
+            <Button onClick={handleUpdateTask} disabled={loading} className="bg-primary hover:bg-primary/90 px-8 rounded-full font-black text-xs uppercase tracking-widest">
+              {loading ? <Loader2 className="animate-spin" /> : "Save Changes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

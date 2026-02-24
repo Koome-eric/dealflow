@@ -14,7 +14,8 @@ import {
   ChevronRight,
   ShieldCheck,
   History,
-  Loader2
+  Loader2,
+  MoreVertical
 } from "lucide-react";
 import Link from "next/link";
 import { DatesPanel } from "@/components/transaction/dates-panel";
@@ -25,6 +26,7 @@ import { DocumentsPanel } from "@/components/transaction/documents-panel";
 import { ActivityTimeline } from "@/components/transaction/activity-timeline";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { addDays, subDays } from "date-fns";
+import { toast } from "@/hooks/use-toast";
 
 const DUMMY_TRANSACTION = {
   id: "tx_presentation",
@@ -42,6 +44,14 @@ const DUMMY_TRANSACTION = {
 
 export default function TransactionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+
+  const handleShare = () => {
+    toast({ title: "Sharing Options", description: "Public workspace link copied to clipboard." });
+  };
+
+  const handleManage = () => {
+    toast({ title: "Property Management", description: "Opening advanced property configuration..." });
+  };
 
   return (
     <div className="flex flex-col h-full overflow-hidden animate-in fade-in duration-700">
@@ -75,8 +85,8 @@ export default function TransactionDetailPage({ params }: { params: Promise<{ id
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm" className="bg-background border-none shadow-sm"><Share2 className="mr-2 h-4 w-4" /> Share</Button>
-              <Button variant="outline" size="sm" className="bg-background border-none shadow-sm"><Settings2 className="mr-2 h-4 w-4" /> Manage</Button>
+              <Button onClick={handleShare} variant="outline" size="sm" className="bg-background border-none shadow-sm"><Share2 className="mr-2 h-4 w-4" /> Share</Button>
+              <Button onClick={handleManage} variant="outline" size="sm" className="bg-background border-none shadow-sm"><Settings2 className="mr-2 h-4 w-4" /> Manage</Button>
             </div>
           </div>
         </div>

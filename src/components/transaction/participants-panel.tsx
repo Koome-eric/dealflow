@@ -4,25 +4,84 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { UserPlus, Mail, Phone, MoreVertical, Search, Star } from "lucide-react";
+import { UserPlus, Mail, Phone, MoreVertical, Search, Star, Trash2, Pencil, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger,
+  DialogFooter
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
+import { ParticipantRole } from "@/types";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
 
 const INITIAL_PARTICIPANTS = [
-  { id: "p1", name: "John Doe", email: "john@gmail.com", phone: "555-0101", role: "Buyer" },
-  { id: "p2", name: "Jane Smith", email: "jane@remax.com", phone: "555-0102", role: "Listing Agent" },
-  { id: "p3", name: "Robert Johnson", email: "robert@atty.com", phone: "555-0103", role: "Attorney" },
+  { id: "p1", name: "John Doe", email: "john@gmail.com", phone: "555-0101", role: "Buyer" as ParticipantRole },
+  { id: "p2", name: "Jane Smith", email: "jane@remax.com", phone: "555-0102", role: "Listing Agent" as ParticipantRole },
+  { id: "p3", name: "Robert Johnson", email: "robert@atty.com", phone: "555-0103", role: "Attorney" as ParticipantRole },
 ];
 
+const ROLES: ParticipantRole[] = ['Seller', 'Buyer', 'Listing Agent', 'Buyer Agent', 'Attorney', 'Coordinator'];
+
 export function ParticipantsPanel({ transactionId }: { transactionId: string }) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
+  const [participants, setParticipants] = useState(INITIAL_PARTICIPANTS);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editingParticipant, setEditingParticipant] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [newParticipant, setNewParticipant] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    role: "Buyer" as ParticipantRole
+  });
 
   const handleAdd = () => {
-    toast({ title: "GHL Selector", description: "This opens the GoHighLevel contact search interface." });
-    setOpen(false);
+    if (!newParticipant.name || !newParticipant.email) {
+      toast({ title: "Name and Email required", variant: "destructive" });
+      return;
+    }
+    setLoading(true);
+    setTimeout(() => {
+      const p = { ...newParticipant, id: `p_${Date.now()}` };
+      setParticipants(prev => [...prev, p]);
+      setIsAddOpen(false);
+      setNewParticipant({ name: "", email: "", phone: "", role: "Buyer" });
+      setLoading(false);
+      toast({ title: "Participant Added", description: `${p.name} added to the transaction.` });
+    }, 600);
+  };
+
+  const handleUpdate = () => {
+    setLoading(true);
+    setTimeout(() => {
+      setParticipants(prev => prev.map(p => p.id === editingParticipant.id ? editingParticipant : p));
+      setIsEditOpen(false);
+      setLoading(false);
+      toast({ title: "Participant Updated" });
+    }, 600);
+  };
+
+  const handleDelete = (id: string) => {
+    setParticipants(prev => prev.filter(p => p.id !== id));
+    toast({ title: "Participant Removed", variant: "destructive" });
   };
 
   return (
@@ -31,7 +90,7 @@ export function ParticipantsPanel({ transactionId }: { transactionId: string }) 
         <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
           <Star className="h-3.5 w-3.5 text-primary" /> Key Contacts
         </CardTitle>
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
           <DialogTrigger asChild>
             <Button size="sm" variant="ghost" className="h-8 rounded-full px-4 text-xs font-black uppercase tracking-widest text-primary hover:bg-primary/10 transition-colors">
               <UserPlus className="mr-2 h-3.5 w-3.5" /> Add
@@ -39,44 +98,47 @@ export function ParticipantsPanel({ transactionId }: { transactionId: string }) 
           </DialogTrigger>
           <DialogContent className="border-none shadow-2xl">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-primary font-black uppercase tracking-widest">
-                <Search className="h-5 w-5" /> GHL Contact Search
+              <DialogTitle className="flex items-center gap-2 text-primary font-black uppercase tracking-widest text-sm">
+                <UserPlus className="h-4 w-4" /> Add New Participant
               </DialogTitle>
             </DialogHeader>
-            <div className="space-y-6 pt-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  placeholder="Search your GHL contacts database..." 
-                  className="pl-10 h-12 bg-muted/20 border-none font-medium"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
+            <div className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase">Full Name</Label>
+                <Input value={newParticipant.name} onChange={e => setNewParticipant(prev => ({...prev, name: e.target.value}))} placeholder="e.g. Sarah Connor" className="bg-muted/20 border-none" />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase">Email Address</Label>
+                  <Input value={newParticipant.email} onChange={e => setNewParticipant(prev => ({...prev, email: e.target.value}))} placeholder="sarah@example.com" className="bg-muted/20 border-none" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase">Phone Number</Label>
+                  <Input value={newParticipant.phone} onChange={e => setNewParticipant(prev => ({...prev, phone: e.target.value}))} placeholder="555-0100" className="bg-muted/20 border-none" />
+                </div>
               </div>
               <div className="space-y-2">
-                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Recent GHL Contacts</p>
-                {[
-                  { name: "Michael Scott", email: "michael@dundermifflin.com", phone: "555-0999" },
-                  { name: "Pam Beesly", email: "pam@dundermifflin.com", phone: "555-0888" }
-                ].map((c, i) => (
-                  <div key={i} onClick={handleAdd} className="flex items-center justify-between p-4 rounded-xl bg-muted/20 hover:bg-primary/5 cursor-pointer border border-transparent hover:border-primary/20 transition-all">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-full bg-white flex items-center justify-center text-[10px] font-black text-primary border border-primary/10">{c.name.split(' ').map(n => n[0]).join('')}</div>
-                      <div className="flex flex-col">
-                        <span className="text-xs font-bold">{c.name}</span>
-                        <span className="text-[10px] text-muted-foreground">{c.email}</span>
-                      </div>
-                    </div>
-                    <Badge variant="outline" className="text-[9px] font-black uppercase">GHL Contact</Badge>
-                  </div>
-                ))}
+                <Label className="text-[10px] font-black uppercase">Transaction Role</Label>
+                <Select value={newParticipant.role} onValueChange={(v: any) => setNewParticipant(prev => ({...prev, role: v}))}>
+                  <SelectTrigger className="bg-muted/20 border-none">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ROLES.map(role => <SelectItem key={role} value={role}>{role}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
+            <DialogFooter className="mt-4">
+              <Button onClick={handleAdd} disabled={loading} className="w-full bg-primary font-black text-xs uppercase tracking-widest">
+                {loading ? <Loader2 className="animate-spin" /> : "Link Participant"}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       </CardHeader>
       <CardContent className="pt-6 space-y-3 px-4 pb-6">
-        {INITIAL_PARTICIPANTS.map((p) => (
+        {participants.map((p) => (
           <div key={p.id} className="flex items-start justify-between group p-3 rounded-xl hover:bg-muted/20 transition-all border border-transparent hover:border-border/50">
             <div className="flex gap-4">
               <div className="h-11 w-11 rounded-full bg-primary/10 flex items-center justify-center text-primary font-black text-xs border border-primary/5 group-hover:bg-primary group-hover:text-white transition-all">
@@ -91,16 +153,66 @@ export function ParticipantsPanel({ transactionId }: { transactionId: string }) 
                 </div>
                 <div className="flex items-center gap-4 text-muted-foreground/70">
                   <span className="flex items-center gap-1.5 text-[10px] font-bold"><Mail className="h-3 w-3 shrink-0" /> {p.email}</span>
-                  <span className="flex items-center gap-1.5 text-[10px] font-bold"><Phone className="h-3 w-3 shrink-0" /> {p.phone}</span>
+                  {p.phone && <span className="flex items-center gap-1.5 text-[10px] font-bold"><Phone className="h-3 w-3 shrink-0" /> {p.phone}</span>}
                 </div>
               </div>
             </div>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground/30 hover:text-primary transition-colors">
-              <MoreVertical className="h-4 w-4" />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground/30 hover:text-primary transition-colors">
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="p-1 border-none shadow-xl rounded-xl">
+                <DropdownMenuItem onClick={() => { setEditingParticipant(p); setIsEditOpen(true); }} className="rounded-lg gap-2">
+                  <Pencil className="size-3" /> Edit Details
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleDelete(p.id)} className="rounded-lg gap-2 text-destructive">
+                  <Trash2 className="size-3" /> Remove
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         ))}
       </CardContent>
+
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="border-none shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-primary font-black uppercase tracking-widest text-sm">
+              <Pencil className="h-4 w-4" /> Edit Participant
+            </DialogTitle>
+          </DialogHeader>
+          {editingParticipant && (
+            <div className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase">Full Name</Label>
+                <Input value={editingParticipant.name} onChange={e => setEditingParticipant({...editingParticipant, name: e.target.value})} className="bg-muted/20 border-none" />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase">Email Address</Label>
+                <Input value={editingParticipant.email} onChange={e => setEditingParticipant({...editingParticipant, email: e.target.value})} className="bg-muted/20 border-none" />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase">Transaction Role</Label>
+                <Select value={editingParticipant.role} onValueChange={(v: any) => setEditingParticipant({...editingParticipant, role: v})}>
+                  <SelectTrigger className="bg-muted/20 border-none">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ROLES.map(role => <SelectItem key={role} value={role}>{role}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+          <DialogFooter className="mt-4">
+            <Button onClick={handleUpdate} disabled={loading} className="w-full bg-primary font-black text-xs uppercase tracking-widest">
+              {loading ? <Loader2 className="animate-spin" /> : "Save Changes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
