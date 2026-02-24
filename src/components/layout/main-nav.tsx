@@ -1,7 +1,6 @@
-
 "use client";
 
-import Link from "next/link";
+import Link from "disable-next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { 
@@ -25,6 +24,7 @@ import {
 import { useAuth, useUser } from "@/firebase";
 import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { toast } from "@/hooks/use-toast";
+import LinkNext from "next/link";
 
 const items = [
   {
@@ -58,11 +58,21 @@ export function MainNav() {
     if (!auth) return;
     try {
       const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-      toast({ title: "Welcome!", description: "You have signed in successfully." });
-    } catch (error) {
-      console.error(error);
-      toast({ title: "Login failed", description: "Could not authenticate with Google.", variant: "destructive" });
+      // Added custom parameter to force account selection if needed
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const result = await signInWithPopup(auth, provider);
+      if (result.user) {
+        toast({ title: "Welcome!", description: `Signed in as ${result.user.displayName}` });
+      }
+    } catch (error: any) {
+      console.error("Auth Error:", error);
+      let message = "Could not authenticate with Google.";
+      if (error.code === 'auth/popup-blocked') {
+        message = "Popup was blocked by your browser. Please allow popups for this site.";
+      } else if (error.code === 'auth/operation-not-allowed') {
+        message = "Google Sign-in is not enabled in the Firebase Console.";
+      }
+      toast({ title: "Login failed", description: message, variant: "destructive" });
     }
   };
 
@@ -104,10 +114,10 @@ export function MainNav() {
                     : "hover:bg-sidebar-accent/50 text-sidebar-foreground/80"
                 )}
               >
-                <Link href={item.url}>
+                <LinkNext href={item.url}>
                   <item.icon className="size-5" />
                   <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
-                </Link>
+                </LinkNext>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
