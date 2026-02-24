@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -20,7 +21,7 @@ import { CalendarIcon, Loader2, Sparkles, Home, FileText, ClipboardList } from "
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { generateTransactionChecklist } from "@/ai/flows/generate-transaction-checklist-flow";
-import { useFirestore, useAuth } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
 import { collection, doc, setDoc, addDoc } from "firebase/firestore";
 
 const TEMPLATES = [
@@ -33,7 +34,7 @@ const TEMPLATES = [
 export default function NewTransactionPage() {
   const router = useRouter();
   const db = useFirestore();
-  const { user } = useAuth();
+  const { user } = useUser();
   
   const [loading, setLoading] = useState(false);
   const [address, setAddress] = useState("");
@@ -63,7 +64,7 @@ export default function NewTransactionPage() {
     }
 
     if (!db || !user) {
-      toast({ title: "Error", description: "System not ready. Please check connection.", variant: "destructive" });
+      toast({ title: "Error", description: "System not ready. Please make sure you are signed in.", variant: "destructive" });
       return;
     }
 

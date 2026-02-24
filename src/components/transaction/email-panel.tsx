@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
@@ -17,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
 import { composeTransactionEmail } from "@/ai/flows/compose-transaction-email-flow";
-import { useCollection, useFirestore, useAuth } from "@/firebase";
+import { useCollection, useFirestore, useUser } from "@/firebase";
 import { collection, query, where, addDoc } from "firebase/firestore";
 import { Participant } from "@/types";
 import { sendEmailViaGHL } from "@/lib/ghl";
@@ -32,7 +33,7 @@ const TEMPLATES = [
 
 export function EmailPanel({ transactionId }: { transactionId: string }) {
   const db = useFirestore();
-  const { user } = useAuth();
+  const { user } = useUser();
   
   const participantsQuery = useMemo(() => {
     if (!db) return null;

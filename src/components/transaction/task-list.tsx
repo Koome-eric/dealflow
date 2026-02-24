@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo } from "react";
@@ -5,16 +6,16 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Clock, AlertTriangle, MoreVertical, Plus, Loader2 } from "lucide-react";
+import { CheckCircle2, Clock, MoreVertical, Plus, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useCollection, useFirestore, useAuth } from "@/firebase";
+import { useCollection, useFirestore, useUser } from "@/firebase";
 import { collection, query, where, updateDoc, doc, addDoc } from "firebase/firestore";
 import { Task } from "@/types";
 import { format, isPast, parseISO, startOfDay } from "date-fns";
 
 export function TaskList({ transactionId }: { transactionId: string }) {
   const db = useFirestore();
-  const { user } = useAuth();
+  const { user } = useUser();
   
   const tasksQuery = useMemo(() => {
     if (!db) return null;

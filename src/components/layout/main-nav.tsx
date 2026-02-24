@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -9,9 +10,8 @@ import {
   PlusCircle, 
   Settings, 
   LogOut,
-  Building2,
-  CalendarDays,
-  CheckSquare
+  LogIn,
+  Building2
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -20,9 +20,11 @@ import {
   SidebarHeader, 
   SidebarMenu, 
   SidebarMenuButton, 
-  SidebarMenuItem, 
-  SidebarTrigger 
+  SidebarMenuItem 
 } from "@/components/ui/sidebar";
+import { useAuth, useUser } from "@/firebase";
+import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
+import { toast } from "@/hooks/use-toast";
 
 const items = [
   {
@@ -49,6 +51,30 @@ const items = [
 
 export function MainNav() {
   const pathname = usePathname();
+  const auth = useAuth();
+  const { user } = useUser();
+
+  const handleLogin = async () => {
+    if (!auth) return;
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+      toast({ title: "Welcome!", description: "You have signed in successfully." });
+    } catch (error) {
+      console.error(error);
+      toast({ title: "Login failed", description: "Could not authenticate with Google.", variant: "destructive" });
+    }
+  };
+
+  const handleLogout = async () => {
+    if (!auth) return;
+    try {
+      await signOut(auth);
+      toast({ title: "Signed out", description: "See you next time!" });
+    } catch (error) {
+      console.error(error);
+    }
+  };
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
@@ -90,13 +116,25 @@ export function MainNav() {
       <SidebarFooter className="p-4 border-t border-sidebar-border/50">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              tooltip="Logout"
-              className="flex items-center gap-3 px-4 py-6 text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-destructive"
-            >
-              <LogOut className="size-5" />
-              <span className="group-data-[collapsible=icon]:hidden">Logout</span>
-            </SidebarMenuButton>
+            {user ? (
+              <SidebarMenuButton
+                onClick={handleLogout}
+                tooltip="Logout"
+                className="flex items-center gap-3 px-4 py-6 text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-destructive"
+              >
+                <LogOut className="size-5" />
+                <span className="group-data-[collapsible=icon]:hidden">Logout</span>
+              </SidebarMenuButton>
+            ) : (
+              <SidebarMenuButton
+                onClick={handleLogin}
+                tooltip="Login"
+                className="flex items-center gap-3 px-4 py-6 text-sidebar-foreground/80 hover:bg-sidebar-accent/50"
+              >
+                <LogIn className="size-5" />
+                <span className="group-data-[collapsible=icon]:hidden">Login with Google</span>
+              </SidebarMenuButton>
+            )}
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -11,8 +12,8 @@ import { CalendarIcon, Clock, RefreshCw, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Transaction, Task } from "@/types";
 import { toast } from "@/hooks/use-toast";
-import { useFirestore, useAuth } from "@/firebase";
-import { doc, updateDoc, collection, query, where, getDocs, writeBatch } from "firebase/firestore";
+import { useFirestore, useUser } from "@/firebase";
+import { doc, updateDoc, collection, query, where, getDocs, writeBatch, addDoc } from "firebase/firestore";
 
 interface DatesPanelProps {
   transaction: Transaction;
@@ -20,7 +21,7 @@ interface DatesPanelProps {
 
 export function DatesPanel({ transaction }: DatesPanelProps) {
   const db = useFirestore();
-  const { user } = useAuth();
+  const { user } = useUser();
   const [loading, setLoading] = useState(false);
   const [dates, setDates] = useState({
     closingDate: transaction.closingDate ? new Date(transaction.closingDate) : null,

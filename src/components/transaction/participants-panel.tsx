@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { searchContacts } from "@/lib/ghl";
 import { GHLContact, Participant, ParticipantRole } from "@/types";
-import { useCollection, useFirestore, useAuth } from "@/firebase";
+import { useCollection, useFirestore, useUser } from "@/firebase";
 import { collection, query, where, addDoc } from "firebase/firestore";
 import { toast } from "@/hooks/use-toast";
 
@@ -24,7 +24,7 @@ const ROLES: ParticipantRole[] = ["Buyer", "Seller", "Listing Agent", "Buyer Age
 
 export function ParticipantsPanel({ transactionId }: { transactionId: string }) {
   const db = useFirestore();
-  const { user } = useAuth();
+  const { user } = useUser();
   
   const participantsQuery = useMemo(() => {
     if (!db) return null;
