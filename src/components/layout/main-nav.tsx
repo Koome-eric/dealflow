@@ -8,7 +8,8 @@ import {
   Files, 
   PlusCircle, 
   Settings, 
-  Building2
+  Building2,
+  Users
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -31,6 +32,11 @@ const items = [
     title: "Transactions",
     url: "/transactions",
     icon: Files,
+  },
+  {
+    title: "Contacts",
+    url: "/contacts",
+    icon: Users,
   },
   {
     title: "New Transaction",
@@ -66,11 +72,11 @@ export function MainNav() {
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton
                 asChild
-                isActive={pathname === item.url}
+                isActive={pathname.startsWith(item.url)}
                 tooltip={item.title}
                 className={cn(
                   "flex items-center gap-3 px-4 py-6 rounded-md transition-colors",
-                  pathname === item.url 
+                  pathname.startsWith(item.url)
                     ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium" 
                     : "hover:bg-sidebar-accent/50 text-sidebar-foreground/80"
                 )}
