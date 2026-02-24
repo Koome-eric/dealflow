@@ -54,6 +54,10 @@ export interface Task {
   dueDate: string;
   status: 'pending' | 'completed';
   assignedRole: ParticipantRole;
+  offsetFromDate?: {
+    dateReference: string;
+    offsetDays: number;
+  };
   createdAt: string;
 }
 

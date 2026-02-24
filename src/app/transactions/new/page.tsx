@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -17,12 +16,19 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format, addDays } from "date-fns";
-import { CalendarIcon, Loader2, Sparkles, Home, FileText } from "lucide-react";
+import { CalendarIcon, Loader2, Sparkles, Home, FileText, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { generateTransactionChecklist } from "@/ai/flows/generate-transaction-checklist-flow";
 import { useFirestore, useAuth } from "@/firebase";
-import { collection, doc, setDoc, serverTimestamp, addDoc } from "firebase/firestore";
+import { collection, doc, setDoc, addDoc } from "firebase/firestore";
+
+const TEMPLATES = [
+  { id: 'seller-cash', name: 'Seller Rep - Cash Buyer', desc: 'Accelerated workflow for cash transactions' },
+  { id: 'seller-finance', name: 'Seller Rep - Financing', desc: 'Standard workflow with mortgage milestones' },
+  { id: 'buyer-cash', name: 'Buyer Rep - Cash Deal', desc: 'Buyer-side due diligence focus' },
+  { id: 'buyer-finance', name: 'Buyer Rep - Financing', desc: 'Full buyer-side financing tracking' },
+];
 
 export default function NewTransactionPage() {
   const router = useRouter();
@@ -33,6 +39,7 @@ export default function NewTransactionPage() {
   const [address, setAddress] = useState("");
   const [dealType, setDealType] = useState<"cash" | "financing">("financing");
   const [propertyType, setPropertyType] = useState<"residential" | "commercial">("residential");
+  const [selectedTemplate, setSelectedTemplate] = useState("seller-finance");
   
   const [dates, setDates] = useState({
     listingDate: new Date(),
@@ -74,16 +81,18 @@ export default function NewTransactionPage() {
         appraisalDeadline: dates.appraisalDeadline ? format(dates.appraisalDeadline, "yyyy-MM-dd") : null,
       };
 
+      const templateName = TEMPLATES.find(t => t.id === selectedTemplate)?.name || "Standard";
+
       // 1. Generate Checklist via AI
       const { tasks: aiTasks } = await generateTransactionChecklist({
         dealType,
         propertyType,
-        transactionContext: `Standard ${propertyType} sale with ${dealType} for ${address}`,
+        transactionContext: `Workflow Template: ${templateName} for ${address}`,
         criticalDates: criticalDatesStrings,
       });
 
       // 2. Save Transaction
-      setDoc(txRef, {
+      await setDoc(txRef, {
         propertyAddress: address,
         dealType,
         propertyType,
@@ -103,7 +112,7 @@ export default function NewTransactionPage() {
         const refDate = (dates as any)[task.offsetFromDate.dateReference] || dates.bindingDate;
         const calculatedDueDate = addDays(new Date(refDate), task.offsetFromDate.offsetDays);
         
-        addDoc(collection(db, "tasks"), {
+        await addDoc(collection(db, "tasks"), {
           transactionId,
           title: task.title,
           description: task.description,
@@ -116,10 +125,10 @@ export default function NewTransactionPage() {
       }
 
       // 4. Log Activity
-      addDoc(collection(db, "activities"), {
+      await addDoc(collection(db, "activities"), {
         transactionId,
         type: "system",
-        description: `Transaction created and AI checklist generated for ${address}`,
+        description: `New transaction created with template: ${templateName}`,
         createdBy: user.uid,
         createdAt: new Date().toISOString(),
       });
@@ -135,52 +144,53 @@ export default function NewTransactionPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex flex-col gap-1">
-        <h2 className="text-3xl font-bold tracking-tight">Create New Transaction</h2>
-        <p className="text-muted-foreground">Start a new listing or contract file and initialize workflows.</p>
+        <h2 className="text-3xl font-bold tracking-tight">Open New File</h2>
+        <p className="text-muted-foreground">Initialize property details and apply a workflow template.</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="lg:col-span-8 space-y-6">
           <Card className="border-none shadow-sm">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Home className="h-5 w-5 text-primary" /> Property Information
+              <CardTitle className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                <Home className="h-4 w-4" /> Property Information
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="address">Property Address</Label>
+                <Label htmlFor="address">Full Property Address</Label>
                 <Input 
                   id="address" 
-                  placeholder="123 Main St, City, State, Zip" 
+                  placeholder="123 Main St, Springfield, IL" 
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
+                  className="bg-muted/30"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Deal Type</Label>
+                  <Label>Deal Financing</Label>
                   <Select value={dealType} onValueChange={(v: any) => setDealType(v)}>
-                    <SelectTrigger>
+                    <SelectTrigger className="bg-muted/30">
                       <SelectValue placeholder="Select type" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="cash">Cash</SelectItem>
-                      <SelectItem value="financing">Financing</SelectItem>
+                      <SelectItem value="cash">Cash Deal</SelectItem>
+                      <SelectItem value="financing">Financing / Mortgage</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Property Type</Label>
+                  <Label>Asset Type</Label>
                   <Select value={propertyType} onValueChange={(v: any) => setPropertyType(v)}>
-                    <SelectTrigger>
+                    <SelectTrigger className="bg-muted/30">
                       <SelectValue placeholder="Select type" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="residential">Residential</SelectItem>
-                      <SelectItem value="commercial">Commercial</SelectItem>
+                      <SelectItem value="residential">Residential Home</SelectItem>
+                      <SelectItem value="commercial">Commercial Property</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -190,10 +200,41 @@ export default function NewTransactionPage() {
 
           <Card className="border-none shadow-sm">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-primary" /> Critical Dates
+              <CardTitle className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                <ClipboardList className="h-4 w-4" /> Select Workflow Template
               </CardTitle>
-              <CardDescription>Tasks will be calculated relative to these dates.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {TEMPLATES.map((t) => (
+                  <div 
+                    key={t.id}
+                    onClick={() => {
+                      setSelectedTemplate(t.id);
+                      if (t.id.includes('cash')) setDealType('cash');
+                      else setDealType('financing');
+                    }}
+                    className={cn(
+                      "p-4 rounded-xl border-2 transition-all cursor-pointer hover:bg-muted/50",
+                      selectedTemplate === t.id ? "border-primary bg-primary/5 shadow-md" : "border-border/50 bg-card"
+                    )}
+                  >
+                    <div className="flex flex-col gap-1">
+                      <span className="font-bold text-sm">{t.name}</span>
+                      <span className="text-xs text-muted-foreground">{t.desc}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-none shadow-sm">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+                <FileText className="h-4 w-4" /> Key Contract Dates
+              </CardTitle>
+              <CardDescription>Task deadlines will pivot around these entries.</CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-2 gap-6">
               {[
@@ -202,20 +243,20 @@ export default function NewTransactionPage() {
                 { label: "Closing Date", key: "closingDate" },
                 { label: "Due Diligence Deadline", key: "dueDiligenceDeadline" },
                 { label: "Earnest Money Deadline", key: "earnestMoneyDeadline" },
-                { label: "Appraisal Deadline (Optional)", key: "appraisalDeadline" },
+                { label: "Appraisal Deadline", key: "appraisalDeadline" },
               ].map((field) => (
                 <div key={field.key} className="space-y-2">
-                  <Label>{field.label}</Label>
+                  <Label className="text-xs font-semibold">{field.label}</Label>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
                         variant="outline"
                         className={cn(
-                          "w-full justify-start text-left font-normal",
+                          "w-full justify-start text-left font-normal bg-muted/20",
                           !(dates as any)[field.key] && "text-muted-foreground"
                         )}
                       >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        <CalendarIcon className="mr-2 h-4 w-4 text-primary" />
                         {(dates as any)[field.key] ? format((dates as any)[field.key], "PPP") : <span>Pick a date</span>}
                       </Button>
                     </PopoverTrigger>
@@ -234,44 +275,42 @@ export default function NewTransactionPage() {
           </Card>
         </div>
 
-        <div className="space-y-6">
-          <Card className="border-none shadow-sm bg-primary/5 border border-primary/10">
+        <div className="lg:col-span-4 space-y-6">
+          <Card className="border-none shadow-sm bg-primary/5 border border-primary/10 sticky top-8">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-primary">
-                <Sparkles className="h-5 w-5" /> Smart Workflow
+              <CardTitle className="flex items-center gap-2 text-primary text-lg">
+                <Sparkles className="h-5 w-5" /> Automation Ready
               </CardTitle>
             </CardHeader>
             <CardContent className="text-sm space-y-4">
-              <p>Our AI will automatically generate a custom task checklist based on your deal type and critical dates.</p>
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-primary font-medium">
-                  <div className="size-1.5 rounded-full bg-primary" />
-                  12-15 generated tasks
+              <p className="text-muted-foreground">Confirming these details will trigger the following automated steps:</p>
+              <div className="space-y-3">
+                <div className="flex items-start gap-3">
+                  <div className="mt-1 bg-primary/20 rounded-full p-1"><Sparkles className="size-3 text-primary" /></div>
+                  <div className="flex flex-col">
+                    <span className="font-bold">Checklist Generation</span>
+                    <span className="text-[11px] text-muted-foreground">10-15 tasks based on the {selectedTemplate.split('-')[1]} model.</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 text-primary font-medium">
-                  <div className="size-1.5 rounded-full bg-primary" />
-                  Role-based assignments
-                </div>
-                <div className="flex items-center gap-2 text-primary font-medium">
-                  <div className="size-1.5 rounded-full bg-primary" />
-                  Dynamic date tracking
+                <div className="flex items-start gap-3">
+                  <div className="mt-1 bg-primary/20 rounded-full p-1"><CalendarIcon className="size-3 text-primary" /></div>
+                  <div className="flex flex-col">
+                    <span className="font-bold">Deadline Logic</span>
+                    <span className="text-[11px] text-muted-foreground">All tasks assigned relative to Closing and Binding dates.</span>
+                  </div>
                 </div>
               </div>
             </CardContent>
             <CardFooter>
               <Button 
                 onClick={handleCreate} 
-                className="w-full bg-primary" 
+                className="w-full bg-primary h-12 text-md font-semibold" 
                 disabled={loading}
               >
-                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Generate Transaction"}
+                {loading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : "Start Transaction"}
               </Button>
             </CardFooter>
           </Card>
-
-          <Button variant="ghost" onClick={() => router.back()} className="w-full">
-            Cancel and Return
-          </Button>
         </div>
       </div>
     </div>
