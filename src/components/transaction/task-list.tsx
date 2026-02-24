@@ -43,7 +43,6 @@ const INITIAL_TASKS = [
   { id: "task_2", title: "Schedule Home Inspection", dueDate: addDays(new Date(), 2).toISOString(), status: "pending", assignedRole: "Buyer Agent" as ParticipantRole },
   { id: "task_3", title: "Order Appraisal", dueDate: addDays(new Date(), 5).toISOString(), status: "pending", assignedRole: "Listing Agent" as ParticipantRole },
   { id: "task_4", title: "Verify Title Commitment", dueDate: addDays(new Date(), 7).toISOString(), status: "pending", assignedRole: "Attorney" as ParticipantRole },
-  { id: "task_5", title: "Confirm Wire Instructions", dueDate: addDays(new Date(), 25).toISOString(), status: "pending", assignedRole: "Coordinator" as ParticipantRole },
 ];
 
 const ROLES: ParticipantRole[] = ['Seller', 'Buyer', 'Listing Agent', 'Buyer Agent', 'Attorney', 'Coordinator'];
@@ -65,7 +64,10 @@ export function TaskList({ transactionId }: { transactionId: string }) {
       if (t.id === taskId) {
         const newStatus = t.status === 'completed' ? 'pending' : 'completed';
         if (newStatus === 'completed') {
-          toast({ title: "Milestone Reached", description: `"${t.title}" marked as complete.` });
+          toast({ 
+            title: "Milestone Logged", 
+            description: `"${t.title}" completed. Event added to Activity Timeline.` 
+          });
         }
         return { ...t, status: newStatus };
       }
@@ -91,7 +93,7 @@ export function TaskList({ transactionId }: { transactionId: string }) {
       setIsAddOpen(false);
       setNewTask({ title: "", assignedRole: "Coordinator", dueDate: new Date() });
       setLoading(false);
-      toast({ title: "Task Added", description: "New milestone inserted into workflow." });
+      toast({ title: "Task Logged", description: "New milestone added to the timeline." });
     }, 600);
   };
 
@@ -101,37 +103,37 @@ export function TaskList({ transactionId }: { transactionId: string }) {
       setTasks(prev => prev.map(t => t.id === editingTask.id ? editingTask : t));
       setIsEditOpen(false);
       setLoading(false);
-      toast({ title: "Task Updated" });
+      toast({ title: "Timeline Updated", description: "Task modifications have been logged." });
     }, 600);
   };
 
   const handleDeleteTask = (id: string) => {
     setTasks(prev => prev.filter(t => t.id !== id));
-    toast({ title: "Task Removed", variant: "destructive" });
+    toast({ title: "Task Removed", description: "Timeline update: Task deleted.", variant: "destructive" });
   };
 
   const completedCount = tasks.filter(t => t.status === 'completed').length;
   const progress = tasks.length > 0 ? (completedCount / tasks.length) * 100 : 0;
 
   return (
-    <Card className="border-none shadow-sm overflow-hidden">
-      <CardHeader className="flex flex-row items-center justify-between bg-muted/20 pb-6">
+    <Card className="border-none shadow-sm overflow-hidden bg-card transition-colors duration-300">
+      <CardHeader className="flex flex-row items-center justify-between bg-muted/20 pb-6 px-4 md:px-6">
         <div className="space-y-2 flex-1">
-          <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" /> Intelligent Workflow
+          <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary" /> Active Workflow
           </CardTitle>
           <div className="flex items-center gap-4">
-            <Progress value={progress} className="h-2 w-48" />
-            <span className="text-[11px] font-black text-foreground/70 uppercase">
-              {completedCount} / {tasks.length} Milestones
+            <Progress value={progress} className="h-1.5 w-full max-w-[200px]" />
+            <span className="text-[10px] font-black text-foreground/70 uppercase tracking-tighter">
+              {completedCount} / {tasks.length} Completed
             </span>
           </div>
         </div>
 
         <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
           <DialogTrigger asChild>
-            <Button size="sm" className="h-9 px-4 rounded-full bg-primary hover:bg-primary/90 shadow-md shadow-primary/20">
-              <Plus className="mr-2 h-3 w-3" /> Add Milestone
+            <Button size="sm" className="h-8 px-4 rounded-full bg-primary hover:bg-primary/90 shadow-md shadow-primary/20 text-[10px] font-black uppercase tracking-widest">
+              <Plus className="mr-2 h-3 w-3" /> Add Task
             </Button>
           </DialogTrigger>
           <DialogContent className="border-none shadow-2xl sm:max-w-[425px]">
@@ -142,22 +144,22 @@ export function TaskList({ transactionId }: { transactionId: string }) {
             </DialogHeader>
             <div className="grid gap-6 py-4">
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase text-muted-foreground">Milestone Description</Label>
+                <Label className="text-[10px] font-black uppercase">Description</Label>
                 <Input
-                  placeholder="e.g. Confirm termite inspection"
-                  className="bg-muted/20 border-none"
+                  placeholder="e.g. Schedule final walkthrough"
+                  className="bg-muted/20 border-none h-11"
                   value={newTask.title}
                   onChange={(e) => setNewTask(prev => ({ ...prev, title: e.target.value }))}
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold uppercase text-muted-foreground">Assigned Role</Label>
+                  <Label className="text-[10px] font-black uppercase">Role</Label>
                   <Select
                     value={newTask.assignedRole}
                     onValueChange={(v) => setNewTask(prev => ({ ...prev, assignedRole: v as ParticipantRole }))}
                   >
-                    <SelectTrigger className="bg-muted/20 border-none">
+                    <SelectTrigger className="bg-muted/20 border-none h-11">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -168,10 +170,10 @@ export function TaskList({ transactionId }: { transactionId: string }) {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold uppercase text-muted-foreground">Target Date</Label>
+                  <Label className="text-[10px] font-black uppercase">Target Date</Label>
                   <Popover>
                     <PopoverTrigger asChild>
-                      <Button variant="outline" className="w-full justify-start text-left font-normal bg-muted/20 border-none">
+                      <Button variant="outline" className="w-full justify-start text-left font-normal bg-muted/20 border-none h-11">
                         <CalendarIcon className="mr-2 h-3 w-3 text-primary" />
                         {format(newTask.dueDate, "MMM d")}
                       </Button>
@@ -189,14 +191,14 @@ export function TaskList({ transactionId }: { transactionId: string }) {
               </div>
             </div>
             <DialogFooter className="border-t pt-4">
-              <Button onClick={handleAddTask} disabled={loading} className="bg-primary hover:bg-primary/90 px-8 rounded-full font-black text-xs uppercase tracking-widest">
-                {loading ? <Loader2 className="animate-spin" /> : "Add to Checklist"}
+              <Button onClick={handleAddTask} disabled={loading} className="bg-primary hover:bg-primary/90 px-8 rounded-full font-black text-[10px] uppercase tracking-widest w-full sm:w-auto">
+                {loading ? <Loader2 className="animate-spin" /> : "Save Milestone"}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       </CardHeader>
-      <CardContent className="pt-6 space-y-2">
+      <CardContent className="pt-6 space-y-2 px-4 md:px-6">
         {tasks.map((task) => {
           const dueDate = parseISO(task.dueDate);
           const isOverdue = task.status !== 'completed' && isPast(startOfDay(dueDate)) && startOfDay(dueDate).getTime() !== startOfDay(new Date()).getTime();
@@ -207,8 +209,8 @@ export function TaskList({ transactionId }: { transactionId: string }) {
               className={cn(
                 "flex items-center justify-between p-4 rounded-xl border-2 transition-all group",
                 task.status === 'completed' 
-                  ? "border-green-100 bg-green-50/30 opacity-60 grayscale" 
-                  : "border-transparent bg-muted/20 hover:border-primary/20 hover:bg-white hover:shadow-sm"
+                  ? "border-green-100 bg-green-50/10 opacity-70 grayscale" 
+                  : "border-transparent bg-muted/20 hover:border-primary/20 hover:bg-background hover:shadow-sm"
               )}
             >
               <div className="flex items-center gap-4">
@@ -226,7 +228,7 @@ export function TaskList({ transactionId }: { transactionId: string }) {
                       "text-[10px] flex items-center gap-1 font-bold uppercase tracking-wider",
                       isOverdue ? "text-destructive" : "text-muted-foreground"
                     )}>
-                      <Clock className="h-3 w-3" /> {format(dueDate, "MMM d, yyyy")}
+                      <Clock className="h-3 w-3" /> {format(dueDate, "MMM d")}
                     </span>
                     <span className="text-[10px] text-muted-foreground/60 uppercase font-black tracking-tighter">Role: {task.assignedRole}</span>
                   </div>
@@ -235,7 +237,7 @@ export function TaskList({ transactionId }: { transactionId: string }) {
               <div className="flex items-center gap-2">
                 {isOverdue && (
                   <Badge variant="destructive" className="h-5 px-2 text-[8px] uppercase font-black border-none animate-pulse">
-                    Action Required
+                    Urgent
                   </Badge>
                 )}
                 <DropdownMenu>
@@ -248,7 +250,7 @@ export function TaskList({ transactionId }: { transactionId: string }) {
                     <DropdownMenuItem onClick={() => { setEditingTask(task); setIsEditOpen(true); }} className="rounded-lg gap-2">
                       <Pencil className="size-3" /> Edit
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleDeleteTask(task.id)} className="rounded-lg gap-2 text-destructive">
+                    <DropdownMenuItem onClick={() => handleDeleteTask(task.id)} className="rounded-lg gap-2 text-destructive font-bold">
                       <Trash2 className="size-3" /> Delete
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -269,21 +271,21 @@ export function TaskList({ transactionId }: { transactionId: string }) {
           {editingTask && (
             <div className="grid gap-6 py-4">
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase text-muted-foreground">Description</Label>
+                <Label className="text-[10px] font-black uppercase text-muted-foreground">Description</Label>
                 <Input
                   value={editingTask.title}
                   onChange={(e) => setEditingTask({ ...editingTask, title: e.target.value })}
-                  className="bg-muted/20 border-none"
+                  className="bg-muted/20 border-none h-11"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold uppercase text-muted-foreground">Assigned Role</Label>
+                  <Label className="text-[10px] font-black uppercase text-muted-foreground">Assigned Role</Label>
                   <Select
                     value={editingTask.assignedRole}
                     onValueChange={(v: any) => setEditingTask({ ...editingTask, assignedRole: v })}
                   >
-                    <SelectTrigger className="bg-muted/20 border-none">
+                    <SelectTrigger className="bg-muted/20 border-none h-11">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -292,10 +294,10 @@ export function TaskList({ transactionId }: { transactionId: string }) {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold uppercase text-muted-foreground">Target Date</Label>
+                  <Label className="text-[10px] font-black uppercase text-muted-foreground">Target Date</Label>
                   <Popover>
                     <PopoverTrigger asChild>
-                      <Button variant="outline" className="w-full justify-start text-left font-normal bg-muted/20 border-none">
+                      <Button variant="outline" className="w-full justify-start text-left font-normal bg-muted/20 border-none h-11">
                         <CalendarIcon className="mr-2 h-3 w-3 text-primary" />
                         {format(parseISO(editingTask.dueDate), "MMM d")}
                       </Button>
@@ -314,8 +316,8 @@ export function TaskList({ transactionId }: { transactionId: string }) {
             </div>
           )}
           <DialogFooter className="border-t pt-4">
-            <Button onClick={handleUpdateTask} disabled={loading} className="bg-primary hover:bg-primary/90 px-8 rounded-full font-black text-xs uppercase tracking-widest">
-              {loading ? <Loader2 className="animate-spin" /> : "Save Changes"}
+            <Button onClick={handleUpdateTask} disabled={loading} className="bg-primary hover:bg-primary/90 px-8 rounded-full font-black text-[10px] uppercase tracking-widest w-full sm:w-auto">
+              {loading ? <Loader2 className="animate-spin" /> : "Update Milestone"}
             </Button>
           </DialogFooter>
         </DialogContent>
