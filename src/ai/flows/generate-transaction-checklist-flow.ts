@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A Genkit flow for automatically generating a tailored task checklist based on high-level deal characteristics.
@@ -64,14 +65,14 @@ const prompt = ai.definePrompt({
   name: 'generateTransactionChecklistPrompt',
   input: { schema: GenerateTransactionChecklistInputSchema },
   output: { schema: GenerateTransactionChecklistOutputSchema },
-  prompt: `You are an AI assistant specialized in real estate transaction management. Your task is to generate a comprehensive and tailored task checklist for a real estate transaction based on the provided deal characteristics and critical dates.
+  prompt: `You are an AI assistant specialized in real estate transaction management. Your task is to generate a concise and tailored task checklist for a real estate transaction.
 
-Consider the following details to generate relevant tasks:
+Consider the following details:
 Deal Type: {{{dealType}}}
 Property Type: {{{propertyType}}}
 Transaction Context: {{{transactionContext}}}
 
-Critical Dates for reference (do NOT calculate dates, only use the names for 'dateReference'):
+Critical Dates for reference:
 - Listing Date: {{{criticalDates.listingDate}}}
 - Binding Date: {{{criticalDates.bindingDate}}}
 - Closing Date: {{{criticalDates.closingDate}}}
@@ -79,25 +80,25 @@ Critical Dates for reference (do NOT calculate dates, only use the names for 'da
 - Earnest Money Deadline: {{{criticalDates.earnestMoneyDeadline}}}
 - Appraisal Deadline: {{{criticalDates.appraisalDeadline}}}
 
-When creating tasks, ensure you:
-1.  Generate approximately 10-15 key tasks relevant to the transaction type.
+When creating tasks:
+1.  Generate exactly 5-8 essential tasks that are critical for this specific deal type.
 2.  Assign each task a 'title' and 'description'.
-3.  Specify 'offsetFromDate.dateReference' using one of the exact names from the 'Critical Dates for reference' list provided above (e.g., 'closingDate', 'bindingDate').
-4.  Specify 'offsetFromDate.offsetDays' as a number. Use negative values for days BEFORE the 'dateReference' and positive values for days AFTER. For example, '-7' means 7 days before.
-5.  Assign each task to an 'assignedRole' from the following predefined list: 'Seller', 'Buyer', 'Listing Agent', 'Buyer Agent', 'Attorney', 'Coordinator'.
+3.  Specify 'offsetFromDate.dateReference' using one of the exact names provided above.
+4.  Specify 'offsetFromDate.offsetDays' (negative for before, positive for after).
+5.  Assign to a role: 'Seller', 'Buyer', 'Listing Agent', 'Buyer Agent', 'Attorney', 'Coordinator'.
 
-Example Task Structure:
+Example:
 {
-  "title": "Send Welcome Email to Client",
-  "description": "Send a welcome email to the client outlining the transaction process and next steps.",
+  "title": "Review Earnest Money Receipt",
+  "description": "Ensure the escrow agent has confirmed receipt of EM.",
   "offsetFromDate": {
-    "dateReference": "bindingDate",
+    "dateReference": "earnestMoneyDeadline",
     "offsetDays": 1
   },
   "assignedRole": "Coordinator"
 }
 
-Now, generate the tailored task checklist.`,
+Keep descriptions brief and professional.`,
 });
 
 const generateTransactionChecklistFlow = ai.defineFlow(

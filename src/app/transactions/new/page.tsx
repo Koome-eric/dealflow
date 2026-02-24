@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { generateTransactionChecklist } from "@/ai/flows/generate-transaction-checklist-flow";
 import { useFirestore, useUser } from "@/firebase";
-import { collection, doc, setDoc, addDoc } from "firebase/firestore";
+import { collection, doc, writeBatch } from "firebase/firestore";
 
 const TEMPLATES = [
   { id: 'seller-cash', name: 'Seller Rep - Cash Buyer', desc: 'Accelerated workflow for cash transactions' },
@@ -64,12 +64,13 @@ export default function NewTransactionPage() {
     }
 
     if (!db) {
-      toast({ title: "Error", description: "Database not connected.", variant: "destructive" });
+      toast({ title: "Error", description: "Database not connected. Please refresh.", variant: "destructive" });
       return;
     }
 
     setLoading(true);
     try {
+      const batch = writeBatch(db);
       const txRef = doc(collection(db, "transactions"));
       const transactionId = txRef.id;
 
@@ -92,8 +93,8 @@ export default function NewTransactionPage() {
         criticalDates: criticalDatesStrings,
       });
 
-      // 2. Save Transaction
-      await setDoc(txRef, {
+      // 2. Queue Transaction Save
+      batch.set(txRef, {
         propertyAddress: address,
         dealType,
         propertyType,
@@ -108,12 +109,13 @@ export default function NewTransactionPage() {
         createdAt: new Date().toISOString(),
       });
 
-      // 3. Save AI Generated Tasks
+      // 3. Queue AI Generated Tasks
       for (const task of aiTasks) {
+        const taskRef = doc(collection(db, "tasks"));
         const refDate = (dates as any)[task.offsetFromDate.dateReference] || dates.bindingDate;
         const calculatedDueDate = addDays(new Date(refDate), task.offsetFromDate.offsetDays);
         
-        await addDoc(collection(db, "tasks"), {
+        batch.set(taskRef, {
           transactionId,
           title: task.title,
           description: task.description,
@@ -125,8 +127,9 @@ export default function NewTransactionPage() {
         });
       }
 
-      // 4. Log Activity
-      await addDoc(collection(db, "activities"), {
+      // 4. Queue Activity Log
+      const activityRef = doc(collection(db, "activities"));
+      batch.set(activityRef, {
         transactionId,
         type: "system",
         description: `New transaction created with template: ${templateName}`,
@@ -134,12 +137,14 @@ export default function NewTransactionPage() {
         createdAt: new Date().toISOString(),
       });
 
-      toast({ title: "Success", description: "Transaction created and checklist generated." });
+      // 5. Commit all changes at once for maximum speed
+      await batch.commit();
+
+      toast({ title: "Success", description: "Transaction ready." });
       router.push(`/transactions/${transactionId}`);
     } catch (error) {
       console.error(error);
       toast({ title: "Error", description: "Failed to create transaction.", variant: "destructive" });
-    } finally {
       setLoading(false);
     }
   };
@@ -290,7 +295,7 @@ export default function NewTransactionPage() {
                   <div className="mt-1 bg-primary/20 rounded-full p-1"><Sparkles className="size-3 text-primary" /></div>
                   <div className="flex flex-col">
                     <span className="font-bold">Checklist Generation</span>
-                    <span className="text-[11px] text-muted-foreground">10-15 tasks based on the {selectedTemplate.split('-')[1]} model.</span>
+                    <span className="text-[11px] text-muted-foreground">Tasks based on the {selectedTemplate.split('-')[1]} model.</span>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
