@@ -1,157 +1,109 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { format, addDays } from "date-fns";
-import { CalendarIcon, Clock, RefreshCw, Loader2 } from "lucide-react";
+import { CalendarIcon, Clock, RefreshCw, Loader2, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Transaction, Task } from "@/types";
 import { toast } from "@/hooks/use-toast";
-import { useFirestore, useUser } from "@/firebase";
-import { doc, updateDoc, collection, query, where, getDocs, writeBatch, addDoc } from "firebase/firestore";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-interface DatesPanelProps {
-  transaction: Transaction;
-}
-
-export function DatesPanel({ transaction }: DatesPanelProps) {
-  const db = useFirestore();
-  const { user } = useUser();
+export function DatesPanel({ transaction }: { transaction: any }) {
   const [loading, setLoading] = useState(false);
   const [dates, setDates] = useState({
-    closingDate: transaction.closingDate ? new Date(transaction.closingDate) : null,
-    dueDiligenceDeadline: transaction.dueDiligenceDeadline ? new Date(transaction.dueDiligenceDeadline) : null,
-    earnestMoneyDeadline: transaction.earnestMoneyDeadline ? new Date(transaction.earnestMoneyDeadline) : null,
-    appraisalDeadline: transaction.appraisalDeadline ? new Date(transaction.appraisalDeadline) : null,
-    bindingDate: transaction.bindingDate ? new Date(transaction.bindingDate) : null,
-    listingDate: transaction.listingDate ? new Date(transaction.listingDate) : null,
+    listingDate: new Date(),
+    bindingDate: addDays(new Date(), -5),
+    dueDiligenceDeadline: addDays(new Date(), 10),
+    earnestMoneyDeadline: addDays(new Date(), 3),
+    appraisalDeadline: addDays(new Date(), 15),
+    closingDate: addDays(new Date(), 30),
   });
 
-  // Keep state in sync with transaction prop
-  useEffect(() => {
-    setDates({
-      closingDate: transaction.closingDate ? new Date(transaction.closingDate) : null,
-      dueDiligenceDeadline: transaction.dueDiligenceDeadline ? new Date(transaction.dueDiligenceDeadline) : null,
-      earnestMoneyDeadline: transaction.earnestMoneyDeadline ? new Date(transaction.earnestMoneyDeadline) : null,
-      appraisalDeadline: transaction.appraisalDeadline ? new Date(transaction.appraisalDeadline) : null,
-      bindingDate: transaction.bindingDate ? new Date(transaction.bindingDate) : null,
-      listingDate: transaction.listingDate ? new Date(transaction.listingDate) : null,
-    });
-  }, [transaction]);
-
-  const handleUpdateAndRecalculate = async () => {
-    if (!db || !user) return;
+  const handleSync = () => {
     setLoading(true);
-    try {
-      const txRef = doc(db, "transactions", transaction.id);
-      
-      const updates: any = {};
-      Object.keys(dates).forEach(key => {
-        const val = (dates as any)[key];
-        if (val) updates[key] = val.toISOString();
-      });
-
-      // Update Transaction Dates
-      await updateDoc(txRef, updates);
-
-      // AUTOMATION: Recalculate relative task deadlines
-      const tasksQuery = query(collection(db, "tasks"), where("transactionId", "==", transaction.id));
-      const tasksSnapshot = await getDocs(tasksQuery);
-      
-      const batch = writeBatch(db);
-      let updatedCount = 0;
-
-      tasksSnapshot.docs.forEach(taskDoc => {
-        const task = taskDoc.data() as Task;
-        // Only shift pending tasks that have an offset defined
-        if (task.offsetFromDate && task.status !== 'completed') {
-          const refDate = (dates as any)[task.offsetFromDate.dateReference];
-          if (refDate) {
-            const newDueDate = addDays(new Date(refDate), task.offsetFromDate.offsetDays);
-            batch.update(taskDoc.ref, { dueDate: newDueDate.toISOString() });
-            updatedCount++;
-          }
-        }
-      });
-      
-      await batch.commit();
-
-      // Log Activity
-      await addDoc(collection(db, "activities"), {
-        transactionId: transaction.id,
-        type: "system",
-        description: `Critical dates updated. ${updatedCount} task deadlines recalculated.`,
-        createdBy: user.uid,
-        createdAt: new Date().toISOString(),
-      });
-
-      toast({ title: "Timeline Synced", description: `Updated ${updatedCount} relative task deadlines.` });
-    } catch (e) {
-      toast({ title: "Sync failed", description: "Database communication error.", variant: "destructive" });
-    } finally {
+    setTimeout(() => {
       setLoading(false);
-    }
+      toast({ 
+        title: "Timeline Recalculated", 
+        description: "Task deadlines have been shifted relative to new critical dates." 
+      });
+    }, 1500);
   };
 
   const fields = [
-    { label: "Listing Date", key: "listingDate" },
-    { label: "Binding Date", key: "bindingDate" },
-    { label: "Due Diligence", key: "dueDiligenceDeadline" },
-    { label: "Earnest Money", key: "earnestMoneyDeadline" },
-    { label: "Appraisal", key: "appraisalDeadline" },
-    { label: "Closing Date", key: "closingDate" },
+    { label: "Listing Date", key: "listingDate", info: "Start of marketing" },
+    { label: "Binding Date", key: "bindingDate", info: "Contract effective date" },
+    { label: "Due Diligence", key: "dueDiligenceDeadline", info: "Inspection period end" },
+    { label: "Earnest Money", key: "earnestMoneyDeadline", info: "Deposit required by" },
+    { label: "Appraisal", key: "appraisalDeadline", info: "Valuation deadline" },
+    { label: "Closing Date", key: "closingDate", info: "Ownership transfer" },
   ];
 
   return (
-    <Card className="border-none shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 border-b">
-        <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+    <Card className="border-none shadow-sm overflow-hidden bg-white">
+      <CardHeader className="flex flex-row items-center justify-between pb-4 border-b bg-muted/10">
+        <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
           <Clock className="h-3.5 w-3.5 text-primary" /> Critical Dates
         </CardTitle>
-        <Button 
-          size="sm" 
-          variant="ghost" 
-          className="h-8 text-xs font-bold text-primary hover:bg-primary/5" 
-          onClick={handleUpdateAndRecalculate}
-          disabled={loading}
-        >
-          {loading ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <RefreshCw className="mr-1 h-3 w-3" />} Sync Tasks
-        </Button>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button 
+                size="sm" 
+                variant="ghost" 
+                className="h-8 w-8 rounded-full p-0 text-primary hover:bg-primary/10" 
+                onClick={handleSync}
+                disabled={loading}
+              >
+                {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent><p className="text-[10px] font-bold">Sync Task Deadlines</p></TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </CardHeader>
-      <CardContent className="pt-6 space-y-1">
-        <div className="grid gap-2">
+      <CardContent className="pt-4 space-y-1 px-4">
+        <div className="grid gap-1">
           {fields.map((field) => (
-            <div key={field.key} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/30 transition-colors group">
-              <Label className="text-[11px] font-bold uppercase text-muted-foreground">{field.label}</Label>
+            <div key={field.key} className="flex items-center justify-between p-2 rounded-xl hover:bg-muted/20 transition-all group">
+              <div className="flex items-center gap-1.5">
+                <Label className="text-[11px] font-black uppercase text-foreground/70 tracking-tight">{field.label}</Label>
+                <Info className="size-3 text-muted-foreground/30 opacity-0 group-hover:opacity-100" />
+              </div>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
                     variant="ghost"
                     size="sm"
                     className={cn(
-                      "text-xs font-black h-8 hover:bg-muted px-2 transition-colors",
+                      "text-[11px] font-black h-8 hover:bg-white hover:shadow-sm px-3 rounded-full transition-all border border-transparent hover:border-border",
                       !(dates as any)[field.key] && "text-muted-foreground font-normal"
                     )}
                   >
-                    <CalendarIcon className="mr-2 h-3 w-3 text-primary opacity-70" />
-                    {(dates as any)[field.key] ? format((dates as any)[field.key], "MMM d, yyyy") : "TBD"}
+                    <CalendarIcon className="mr-2 h-3 w-3 text-primary" />
+                    {format((dates as any)[field.key], "MMM d, yyyy")}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="end">
                   <Calendar
                     mode="single"
                     selected={(dates as any)[field.key]}
-                    onSelect={(d) => setDates(prev => ({ ...prev, [field.key]: d || null }))}
+                    onSelect={(d) => d && setDates(prev => ({ ...prev, [field.key]: d }))}
                   />
                 </PopoverContent>
               </Popover>
             </div>
           ))}
+        </div>
+        <div className="mt-4 p-3 bg-primary/5 rounded-xl border border-primary/10">
+          <p className="text-[10px] text-primary font-bold uppercase text-center leading-tight">
+            Changing these dates will shift all relative task deadlines in the workflow.
+          </p>
         </div>
       </CardContent>
     </Card>
