@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -45,7 +44,7 @@ export function DatesPanel({ transaction }: { transaction: any }) {
   ];
 
   return (
-    <Card className="border-none shadow-sm overflow-hidden bg-white">
+    <Card className="border-none shadow-sm overflow-hidden bg-card transition-colors duration-300">
       <CardHeader className="flex flex-row items-center justify-between pb-4 border-b bg-muted/10">
         <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
           <Clock className="h-3.5 w-3.5 text-primary" /> Critical Dates
@@ -67,13 +66,13 @@ export function DatesPanel({ transaction }: { transaction: any }) {
           </Tooltip>
         </TooltipProvider>
       </CardHeader>
-      <CardContent className="pt-4 space-y-1 px-4">
+      <CardContent className="pt-4 space-y-1 px-2 md:px-4">
         <div className="grid gap-1">
           {fields.map((field) => (
-            <div key={field.key} className="flex items-center justify-between p-2 rounded-xl hover:bg-muted/20 transition-all group">
+            <div key={field.key} className="flex items-center justify-between p-1.5 md:p-2 rounded-xl hover:bg-muted/20 transition-all group">
               <div className="flex items-center gap-1.5">
-                <Label className="text-[11px] font-black uppercase text-foreground/70 tracking-tight">{field.label}</Label>
-                <Info className="size-3 text-muted-foreground/30 opacity-0 group-hover:opacity-100" />
+                <Label className="text-[10px] md:text-[11px] font-black uppercase text-foreground/70 tracking-tight">{field.label}</Label>
+                <Info className="size-3 text-muted-foreground/30 opacity-0 lg:group-hover:opacity-100 hidden md:block" />
               </div>
               <Popover>
                 <PopoverTrigger asChild>
@@ -81,11 +80,11 @@ export function DatesPanel({ transaction }: { transaction: any }) {
                     variant="ghost"
                     size="sm"
                     className={cn(
-                      "text-[11px] font-black h-8 hover:bg-white hover:shadow-sm px-3 rounded-full transition-all border border-transparent hover:border-border",
+                      "text-[10px] md:text-[11px] font-black h-8 hover:bg-background hover:shadow-sm px-2 md:px-3 rounded-full transition-all border border-transparent hover:border-border",
                       !(dates as any)[field.key] && "text-muted-foreground font-normal"
                     )}
                   >
-                    <CalendarIcon className="mr-2 h-3 w-3 text-primary" />
+                    <CalendarIcon className="mr-1 md:mr-2 h-3 w-3 text-primary" />
                     {format((dates as any)[field.key], "MMM d, yyyy")}
                   </Button>
                 </PopoverTrigger>
@@ -101,7 +100,7 @@ export function DatesPanel({ transaction }: { transaction: any }) {
           ))}
         </div>
         <div className="mt-4 p-3 bg-primary/5 rounded-xl border border-primary/10">
-          <p className="text-[10px] text-primary font-bold uppercase text-center leading-tight">
+          <p className="text-[9px] md:text-[10px] text-primary font-bold uppercase text-center leading-tight">
             Changing these dates will shift all relative task deadlines in the workflow.
           </p>
         </div>

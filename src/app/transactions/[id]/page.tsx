@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { use } from "react";
@@ -56,9 +55,9 @@ export default function TransactionDetailPage({ params }: { params: Promise<{ id
   return (
     <div className="flex flex-col h-full overflow-hidden animate-in fade-in duration-700">
       {/* HEADER */}
-      <div className="bg-card border-b px-8 py-6 shrink-0 shadow-sm z-10">
+      <div className="bg-card border-b px-4 md:px-8 py-4 md:py-6 shrink-0 shadow-sm z-10 transition-colors duration-300">
         <div className="max-w-7xl mx-auto space-y-4">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
+          <div className="flex items-center gap-2 text-[10px] md:text-xs text-muted-foreground mb-1 md:mb-2">
             <Link href="/transactions" className="hover:text-primary flex items-center gap-1 transition-colors">
               <ArrowLeft className="h-3 w-3" /> Transactions
             </Link>
@@ -67,42 +66,44 @@ export default function TransactionDetailPage({ params }: { params: Promise<{ id
           </div>
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex gap-4">
-              <div className="h-16 w-16 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0 border border-primary/20">
-                <Building2 className="h-8 w-8" />
+            <div className="flex gap-3 md:gap-4">
+              <div className="h-12 w-12 md:h-16 md:w-16 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0 border border-primary/20">
+                <Building2 className="h-6 w-6 md:h-8 md:w-8" />
               </div>
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-3">
-                  <h2 className="text-2xl font-bold tracking-tight">{DUMMY_TRANSACTION.propertyAddress}</h2>
-                  <Badge className="bg-primary/10 text-primary hover:bg-primary/20 border-primary/20 capitalize font-semibold">
+              <div className="flex flex-col gap-0.5 md:gap-1">
+                <div className="flex flex-wrap items-center gap-2 md:gap-3">
+                  <h2 className="text-lg md:text-2xl font-bold tracking-tight">{DUMMY_TRANSACTION.propertyAddress}</h2>
+                  <Badge className="bg-primary/10 text-primary hover:bg-primary/20 border-primary/20 capitalize font-semibold text-[10px] md:text-xs">
                     {DUMMY_TRANSACTION.status}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-4 text-sm text-muted-foreground font-medium">
+                <div className="flex flex-wrap items-center gap-3 md:gap-4 text-[10px] md:text-sm text-muted-foreground font-medium">
                   <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-accent" /> Property File</span>
                   <span className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-primary" /> {DUMMY_TRANSACTION.dealType.toUpperCase()}</span>
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-3">
-              <Button onClick={handleShare} variant="outline" size="sm" className="bg-background border-none shadow-sm"><Share2 className="mr-2 h-4 w-4" /> Share</Button>
-              <Button onClick={handleManage} variant="outline" size="sm" className="bg-background border-none shadow-sm"><Settings2 className="mr-2 h-4 w-4" /> Manage</Button>
+            <div className="flex items-center gap-2 md:gap-3">
+              <Button onClick={handleShare} variant="outline" size="sm" className="bg-background border-none shadow-sm text-xs px-2 h-8 md:h-9 md:px-4"><Share2 className="md:mr-2 h-3 w-3 md:h-4 md:w-4" /> <span className="hidden md:inline">Share</span></Button>
+              <Button onClick={handleManage} variant="outline" size="sm" className="bg-background border-none shadow-sm text-xs px-2 h-8 md:h-9 md:px-4"><Settings2 className="md:mr-2 h-3 w-3 md:h-4 md:w-4" /> <span className="hidden md:inline">Manage</span></Button>
             </div>
           </div>
         </div>
       </div>
 
       <ScrollArea className="flex-1 bg-background/50">
-        <div className="max-w-7xl mx-auto p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 pb-20">
+        <div className="max-w-7xl mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 pb-20">
           
-          {/* Left Column: Workflow, Docs, Timeline */}
-          <div className="lg:col-span-8 space-y-8">
+          {/* Main Column: Workflow, Docs, Timeline */}
+          <div className="lg:col-span-8 space-y-6 md:space-y-8">
             <Tabs defaultValue="tasks" className="w-full">
-              <TabsList className="bg-card border shadow-sm p-1 rounded-lg h-12">
-                <TabsTrigger value="tasks" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">Workflow</TabsTrigger>
-                <TabsTrigger value="documents" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">Documents</TabsTrigger>
-                <TabsTrigger value="timeline" className="px-6 data-[state=active]:bg-primary data-[state=active]:text-white">Timeline</TabsTrigger>
-              </TabsList>
+              <ScrollArea className="w-full">
+                <TabsList className="bg-card border shadow-sm p-1 rounded-lg h-12 inline-flex whitespace-nowrap">
+                  <TabsTrigger value="tasks" className="px-4 md:px-6 data-[state=active]:bg-primary data-[state=active]:text-white text-xs md:text-sm">Workflow</TabsTrigger>
+                  <TabsTrigger value="documents" className="px-4 md:px-6 data-[state=active]:bg-primary data-[state=active]:text-white text-xs md:text-sm">Documents</TabsTrigger>
+                  <TabsTrigger value="timeline" className="px-4 md:px-6 data-[state=active]:bg-primary data-[state=active]:text-white text-xs md:text-sm">Timeline</TabsTrigger>
+                </TabsList>
+              </ScrollArea>
               
               <TabsContent value="tasks" className="mt-6 space-y-8">
                 <TaskList transactionId={id} />
@@ -118,8 +119,8 @@ export default function TransactionDetailPage({ params }: { params: Promise<{ id
             </Tabs>
           </div>
 
-          {/* Right Column: Side Panels */}
-          <div className="lg:col-span-4 space-y-8">
+          {/* Sidebar: Dates, Participants, Email */}
+          <div className="lg:col-span-4 space-y-6 md:space-y-8">
             <DatesPanel transaction={DUMMY_TRANSACTION as any} />
             <ParticipantsPanel transactionId={id} />
             <EmailPanel transactionId={id} />

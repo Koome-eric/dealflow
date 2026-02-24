@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -85,7 +84,7 @@ export function ParticipantsPanel({ transactionId }: { transactionId: string }) 
   };
 
   return (
-    <Card className="border-none shadow-sm bg-white overflow-hidden">
+    <Card className="border-none shadow-sm bg-card overflow-hidden transition-colors duration-300">
       <CardHeader className="flex flex-row items-center justify-between pb-4 border-b bg-muted/10">
         <CardTitle className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2">
           <Star className="h-3.5 w-3.5 text-primary" /> Key Contacts
@@ -96,7 +95,7 @@ export function ParticipantsPanel({ transactionId }: { transactionId: string }) 
               <UserPlus className="mr-2 h-3.5 w-3.5" /> Add
             </Button>
           </DialogTrigger>
-          <DialogContent className="border-none shadow-2xl">
+          <DialogContent className="border-none shadow-2xl sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-primary font-black uppercase tracking-widest text-sm">
                 <UserPlus className="h-4 w-4" /> Add New Participant
@@ -107,7 +106,7 @@ export function ParticipantsPanel({ transactionId }: { transactionId: string }) 
                 <Label className="text-[10px] font-black uppercase">Full Name</Label>
                 <Input value={newParticipant.name} onChange={e => setNewParticipant(prev => ({...prev, name: e.target.value}))} placeholder="e.g. Sarah Connor" className="bg-muted/20 border-none" />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase">Email Address</Label>
                   <Input value={newParticipant.email} onChange={e => setNewParticipant(prev => ({...prev, email: e.target.value}))} placeholder="sarah@example.com" className="bg-muted/20 border-none" />
@@ -137,23 +136,23 @@ export function ParticipantsPanel({ transactionId }: { transactionId: string }) 
           </DialogContent>
         </Dialog>
       </CardHeader>
-      <CardContent className="pt-6 space-y-3 px-4 pb-6">
+      <CardContent className="pt-6 space-y-3 px-2 md:px-4 pb-6">
         {participants.map((p) => (
-          <div key={p.id} className="flex items-start justify-between group p-3 rounded-xl hover:bg-muted/20 transition-all border border-transparent hover:border-border/50">
-            <div className="flex gap-4">
-              <div className="h-11 w-11 rounded-full bg-primary/10 flex items-center justify-center text-primary font-black text-xs border border-primary/5 group-hover:bg-primary group-hover:text-white transition-all">
+          <div key={p.id} className="flex items-start justify-between group p-2.5 md:p-3 rounded-xl hover:bg-muted/20 transition-all border border-transparent hover:border-border/50">
+            <div className="flex gap-3 md:gap-4">
+              <div className="h-9 w-9 md:h-11 md:w-11 rounded-full bg-primary/10 flex items-center justify-center text-primary font-black text-[10px] md:text-xs border border-primary/5 group-hover:bg-primary group-hover:text-white transition-all">
                 {p.name?.split(' ').map(n => n[0]).join('')}
               </div>
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-black uppercase tracking-tight text-foreground/80">{p.name}</span>
-                  <Badge variant="outline" className="text-[9px] h-4 py-0 font-black uppercase tracking-tighter border-primary/20 bg-white text-primary">
+              <div className="flex flex-col gap-0.5">
+                <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
+                  <span className="text-[11px] md:text-xs font-black uppercase tracking-tight text-foreground/80">{p.name}</span>
+                  <Badge variant="outline" className="text-[8px] h-3.5 py-0 font-black uppercase tracking-tighter border-primary/20 bg-background text-primary">
                     {p.role}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-4 text-muted-foreground/70">
-                  <span className="flex items-center gap-1.5 text-[10px] font-bold"><Mail className="h-3 w-3 shrink-0" /> {p.email}</span>
-                  {p.phone && <span className="flex items-center gap-1.5 text-[10px] font-bold"><Phone className="h-3 w-3 shrink-0" /> {p.phone}</span>}
+                <div className="flex flex-col md:flex-row md:items-center md:gap-4 text-muted-foreground/70">
+                  <span className="flex items-center gap-1.5 text-[9px] md:text-[10px] font-bold truncate max-w-[140px] md:max-w-none"><Mail className="h-3 w-3 shrink-0" /> {p.email}</span>
+                  {p.phone && <span className="flex items-center gap-1.5 text-[9px] md:text-[10px] font-bold"><Phone className="h-3 w-3 shrink-0" /> {p.phone}</span>}
                 </div>
               </div>
             </div>
@@ -177,7 +176,7 @@ export function ParticipantsPanel({ transactionId }: { transactionId: string }) 
       </CardContent>
 
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="border-none shadow-2xl">
+        <DialogContent className="border-none shadow-2xl sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-primary font-black uppercase tracking-widest text-sm">
               <Pencil className="h-4 w-4" /> Edit Participant
