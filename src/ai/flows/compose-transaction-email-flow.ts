@@ -8,6 +8,7 @@
  * - ComposeTransactionEmailOutput - The return type for the composeTransactionEmail function.
  */
 
+import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const ComposeTransactionEmailInputSchema = z.object({
@@ -86,12 +87,36 @@ const composeTransactionEmailPrompt = ai.definePrompt({
   name: 'composeTransactionEmailPrompt',
   input: {schema: DraftEmailPromptInputSchema},
   output: {schema: ComposeTransactionEmailOutputSchema},
-  prompt: `You are an AI assistant specialized in drafting professional real estate emails.\nYour task is to generate a concise and accurate email based on the provided transaction details and the recipient's role.\n\nConsider the following information:\nRecipient Role: {{{recipientRole}}}\nTransaction Status: {{{transactionDetails.status}}}\nProperty Address: {{{transactionDetails.propertyAddress}}}\nDeal Type: {{{transactionDetails.dealType}}}\nListing Date: {{{transactionDetails.listingDate}}}\nBinding Date: {{{transactionDetails.bindingDate}}}\nClosing Date: {{{transactionDetails.closingDate}}}\nDue Diligence Deadline: {{{transactionDetails.dueDiligenceDeadline}}}\nEarnest Money Deadline: {{{transactionDetails.earnestMoneyDeadline}}}\n{{#if transactionDetails.appraisalDeadline}}\nAppraisal Deadline: {{{transactionDetails.appraisalDeadline}}}\n{{/if}}\n\nDraft a professional email that is context-aware, relevant to the recipient's role, and provides appropriate updates, reminders, or requests based on the transaction's current status and upcoming dates.\nFor example:\n- If the recipient is a Buyer Agent and the Due Diligence Deadline is approaching, remind them to submit reports.\n- If the recipient is a Seller and the Closing Date is near, provide a closing readiness update.\n\nEnsure the tone is professional and friendly. Include a clear subject line.\n\nOutput your response as a JSON object with two fields: 'emailSubject' (string) and 'emailBody' (string).`,
+  prompt: `You are an AI assistant specialized in drafting professional real estate emails.
+Your task is to generate a concise and accurate email based on the provided transaction details and the recipient's role.
+
+Consider the following information:
+Recipient Role: {{{recipientRole}}}
+Transaction Status: {{{transactionDetails.status}}}
+Property Address: {{{transactionDetails.propertyAddress}}}
+Deal Type: {{{transactionDetails.dealType}}}
+Listing Date: {{{transactionDetails.listingDate}}}
+Binding Date: {{{transactionDetails.bindingDate}}}
+Closing Date: {{{transactionDetails.closingDate}}}
+Due Diligence Deadline: {{{transactionDetails.dueDiligenceDeadline}}}
+Earnest Money Deadline: {{{transactionDetails.earnestMoneyDeadline}}}
+{{#if transactionDetails.appraisalDeadline}}
+Appraisal Deadline: {{{transactionDetails.appraisalDeadline}}}
+{{/if}}
+
+Draft a professional email that is context-aware, relevant to the recipient's role, and provides appropriate updates, reminders, or requests based on the transaction's current status and upcoming dates.
+For example:
+- If the recipient is a Buyer Agent and the Due Diligence Deadline is approaching, remind them to submit reports.
+- If the recipient is a Seller and the Closing Date is near, provide a closing readiness update.
+
+Ensure the tone is professional and friendly. Include a clear subject line.
+
+Output your response as a JSON object with two fields: 'emailSubject' (string) and 'emailBody' (string).`,
   config: {
     safetySettings: [
       {
         category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-        threshold: 'BLOCK_NONE', // Allow content that might discuss financial terms relevant to real estate.
+        threshold: 'BLOCK_NONE',
       },
       {
         category: 'HARM_CATEGORY_HATE_SPEECH',

@@ -12,12 +12,16 @@ const MOCK_CONTACTS: GHLContact[] = [
 ];
 
 export async function getContacts(): Promise<GHLContact[]> {
-  // In a real implementation:
-  // const res = await fetch(`https://services.leadconnectorhq.com/contacts/?locationId=${GHL_LOCATION_ID}`, {
-  //   headers: { 'Authorization': `Bearer ${GHL_API_KEY}` }
-  // });
-  // return res.json();
   return new Promise((resolve) => setTimeout(() => resolve(MOCK_CONTACTS), 500));
+}
+
+export async function getContactById(id: string): Promise<GHLContact | null> {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const contact = MOCK_CONTACTS.find(c => c.id === id) || null;
+      resolve(contact);
+    }, 300);
+  });
 }
 
 export async function searchContacts(query: string): Promise<GHLContact[]> {
@@ -30,6 +34,11 @@ export async function searchContacts(query: string): Promise<GHLContact[]> {
       resolve(results);
     }, 300);
   });
+}
+
+export async function getOpportunities(): Promise<any[]> {
+  console.log(`Fetching opportunities for location: ${GHL_LOCATION_ID}`);
+  return new Promise((resolve) => setTimeout(() => resolve([]), 500));
 }
 
 export async function sendEmailViaGHL(contactId: string, subject: string, body: string): Promise<boolean> {

@@ -1,0 +1,233 @@
+{
+  "entities": {
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A document representing a property, listing, or contract file.",
+      "type": "object",
+      "properties": {
+        "propertyAddress": {
+          "type": "string",
+          "description": "Full address of the property."
+        },
+        "propertyName": {
+          "type": "string",
+          "description": "Internal name or nickname for the property."
+        },
+        "dealType": {
+          "type": "string",
+          "enum": ["cash", "financing", "other"],
+          "description": "Type of real estate deal."
+        },
+        "listingDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "bindingDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "closingDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "dueDiligenceDeadline": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "earnestMoneyDeadline": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "appraisalDeadline": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "closed", "cancelled"]
+        },
+        "ghlOpportunityId": {
+          "type": "string",
+          "description": "Reference ID for GoHighLevel Opportunity."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the user who created the record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["propertyAddress", "dealType", "status", "createdBy", "createdAt"]
+    },
+    "Participant": {
+      "title": "Participant",
+      "description": "A contact linked to a transaction.",
+      "type": "object",
+      "properties": {
+        "transactionId": {
+          "type": "string"
+        },
+        "ghlContactId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Seller", "Buyer", "Listing Agent", "Buyer Agent", "Attorney", "Coordinator"]
+        }
+      },
+      "required": ["transactionId", "ghlContactId", "name", "role"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A workflow task associated with a transaction.",
+      "type": "object",
+      "properties": {
+        "transactionId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "dueDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "completed"]
+        },
+        "assignedRole": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["transactionId", "title", "status", "assignedRole"]
+    },
+    "Template": {
+      "title": "Template",
+      "description": "Workflow templates for generating tasks.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "dealType": {
+          "type": "string"
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "offsetFromDate": {
+                "type": "string",
+                "description": "Calculation logic relative to a transaction date."
+              },
+              "assignedRole": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "Document": {
+      "title": "Document",
+      "description": "A file uploaded for a transaction.",
+      "type": "object",
+      "properties": {
+        "transactionId": {
+          "type": "string"
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "fileUrl": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "description": "Category like contract, disclosure, etc."
+        },
+        "uploadedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Log of activities for a transaction.",
+      "type": "object",
+      "properties": {
+        "transactionId": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["email", "note", "update", "system"]
+        },
+        "description": {
+          "type": "string"
+        },
+        "createdBy": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Collection of property transaction records."
+    },
+    "/participants/{participantId}": {
+      "schema": "Participant",
+      "description": "Collection of transaction participants."
+    },
+    "/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "Collection of transaction workflow tasks."
+    },
+    "/templates/{templateId}": {
+      "schema": "Template",
+      "description": "Collection of workflow templates."
+    },
+    "/documents/{documentId}": {
+      "schema": "Document",
+      "description": "Collection of stored transaction documents."
+    },
+    "/activities/{activityId}": {
+      "schema": "Activity",
+      "description": "Collection of transaction activity logs."
+    }
+  }
+}
