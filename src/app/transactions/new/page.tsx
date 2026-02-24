@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -15,26 +16,30 @@ import {
 } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { format } from "date-fns";
+import { format, addDays } from "date-fns";
 import { CalendarIcon, Loader2, Sparkles, Home, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { generateTransactionChecklist } from "@/ai/flows/generate-transaction-checklist-flow";
+import { useFirestore, useAuth } from "@/firebase";
+import { collection, doc, setDoc, serverTimestamp, addDoc } from "firebase/firestore";
 
 export default function NewTransactionPage() {
   const router = useRouter();
+  const db = useFirestore();
+  const { user } = useAuth();
+  
   const [loading, setLoading] = useState(false);
   const [address, setAddress] = useState("");
   const [dealType, setDealType] = useState<"cash" | "financing">("financing");
   const [propertyType, setPropertyType] = useState<"residential" | "commercial">("residential");
   
-  // Dates
   const [dates, setDates] = useState({
     listingDate: new Date(),
     bindingDate: new Date(),
-    closingDate: new Date(new Date().setDate(new Date().getDate() + 30)),
-    dueDiligenceDeadline: new Date(new Date().setDate(new Date().getDate() + 10)),
-    earnestMoneyDeadline: new Date(new Date().setDate(new Date().getDate() + 3)),
+    closingDate: addDays(new Date(), 30),
+    dueDiligenceDeadline: addDays(new Date(), 10),
+    earnestMoneyDeadline: addDays(new Date(), 3),
     appraisalDeadline: null as Date | null,
   });
 
@@ -50,10 +55,17 @@ export default function NewTransactionPage() {
       return;
     }
 
+    if (!db || !user) {
+      toast({ title: "Error", description: "System not ready. Please check connection.", variant: "destructive" });
+      return;
+    }
+
     setLoading(true);
     try {
-      // Logic for checklist generation using GenAI
-      const criticalDates = {
+      const txRef = doc(collection(db, "transactions"));
+      const transactionId = txRef.id;
+
+      const criticalDatesStrings = {
         listingDate: format(dates.listingDate, "yyyy-MM-dd"),
         bindingDate: format(dates.bindingDate, "yyyy-MM-dd"),
         closingDate: format(dates.closingDate, "yyyy-MM-dd"),
@@ -62,16 +74,60 @@ export default function NewTransactionPage() {
         appraisalDeadline: dates.appraisalDeadline ? format(dates.appraisalDeadline, "yyyy-MM-dd") : null,
       };
 
-      await generateTransactionChecklist({
+      // 1. Generate Checklist via AI
+      const { tasks: aiTasks } = await generateTransactionChecklist({
         dealType,
         propertyType,
         transactionContext: `Standard ${propertyType} sale with ${dealType} for ${address}`,
-        criticalDates,
+        criticalDates: criticalDatesStrings,
+      });
+
+      // 2. Save Transaction
+      setDoc(txRef, {
+        propertyAddress: address,
+        dealType,
+        propertyType,
+        listingDate: dates.listingDate.toISOString(),
+        bindingDate: dates.bindingDate.toISOString(),
+        closingDate: dates.closingDate.toISOString(),
+        dueDiligenceDeadline: dates.dueDiligenceDeadline.toISOString(),
+        earnestMoneyDeadline: dates.earnestMoneyDeadline.toISOString(),
+        appraisalDeadline: dates.appraisalDeadline?.toISOString() || null,
+        status: "active",
+        createdBy: user.uid,
+        createdAt: new Date().toISOString(),
+      });
+
+      // 3. Save AI Generated Tasks
+      for (const task of aiTasks) {
+        const refDate = (dates as any)[task.offsetFromDate.dateReference] || dates.bindingDate;
+        const calculatedDueDate = addDays(new Date(refDate), task.offsetFromDate.offsetDays);
+        
+        addDoc(collection(db, "tasks"), {
+          transactionId,
+          title: task.title,
+          description: task.description,
+          dueDate: calculatedDueDate.toISOString(),
+          status: "pending",
+          assignedRole: task.assignedRole,
+          offsetFromDate: task.offsetFromDate,
+          createdAt: new Date().toISOString(),
+        });
+      }
+
+      // 4. Log Activity
+      addDoc(collection(db, "activities"), {
+        transactionId,
+        type: "system",
+        description: `Transaction created and AI checklist generated for ${address}`,
+        createdBy: user.uid,
+        createdAt: new Date().toISOString(),
       });
 
       toast({ title: "Success", description: "Transaction created and checklist generated." });
-      router.push("/transactions");
+      router.push(`/transactions/${transactionId}`);
     } catch (error) {
+      console.error(error);
       toast({ title: "Error", description: "Failed to create transaction.", variant: "destructive" });
     } finally {
       setLoading(false);

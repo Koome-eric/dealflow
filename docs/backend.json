@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Transaction": {
@@ -17,6 +18,10 @@
           "type": "string",
           "enum": ["cash", "financing", "other"],
           "description": "Type of real estate deal."
+        },
+        "propertyType": {
+          "type": "string",
+          "enum": ["residential", "commercial"]
         },
         "listingDate": {
           "type": "string",
@@ -114,6 +119,13 @@
         "assignedRole": {
           "type": "string"
         },
+        "offsetFromDate": {
+          "type": "object",
+          "properties": {
+            "dateReference": { "type": "string" },
+            "offsetDays": { "type": "number" }
+          }
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -141,8 +153,7 @@
                 "type": "string"
               },
               "offsetFromDate": {
-                "type": "string",
-                "description": "Calculation logic relative to a transaction date."
+                "type": "string"
               },
               "assignedRole": {
                 "type": "string"

@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Mail, Sparkles, Send, Loader2, ChevronRight } from "lucide-react";
@@ -16,6 +17,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { composeTransactionEmail } from "@/ai/flows/compose-transaction-email-flow";
+import { useCollection, useFirestore, useAuth } from "@/firebase";
+import { collection, query, where, addDoc } from "firebase/firestore";
+import { Participant } from "@/types";
+import { sendEmailViaGHL } from "@/lib/ghl";
 
 const TEMPLATES = [
   { id: '1', name: 'Welcome Email', role: 'Buyer', desc: 'Introduction to process' },
@@ -25,6 +30,16 @@ const TEMPLATES = [
 ];
 
 export function EmailPanel({ transactionId }: { transactionId: string }) {
+  const db = useFirestore();
+  const { user } = useAuth();
+  
+  const participantsQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, "participants"), where("transactionId", "==", transactionId));
+  }, [db, transactionId]);
+
+  const { data: participants } = useCollection<Participant>(participantsQuery);
+
   const [selectedTemplate, setSelectedTemplate] = useState<typeof TEMPLATES[0] | null>(null);
   const [draft, setDraft] = useState({ subject: "", body: "" });
   const [loading, setLoading] = useState(false);
@@ -47,9 +62,35 @@ export function EmailPanel({ transactionId }: { transactionId: string }) {
     }
   };
 
-  const handleSend = () => {
-    toast({ title: "Email Sent", description: "The email was sent via GoHighLevel API." });
-    setOpen(false);
+  const handleSend = async () => {
+    if (!selectedTemplate || !db || !user) return;
+    
+    // Find recipient
+    const recipient = participants?.find(p => p.role === selectedTemplate.role);
+    if (!recipient) {
+      toast({ title: "No recipient", description: `No ${selectedTemplate.role} participant found for this transaction.`, variant: "destructive" });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await sendEmailViaGHL(recipient.ghlContactId, draft.subject, draft.body);
+      
+      await addDoc(collection(db, "activities"), {
+        transactionId,
+        type: "email",
+        description: `Sent '${selectedTemplate.name}' to ${recipient.name} (${recipient.role})`,
+        createdBy: user.uid,
+        createdAt: new Date().toISOString(),
+      });
+
+      toast({ title: "Email Sent", description: "Successfully delivered via GoHighLevel API." });
+      setOpen(false);
+    } catch (e) {
+      toast({ title: "Send failed", description: "GHL API error.", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -82,7 +123,7 @@ export function EmailPanel({ transactionId }: { transactionId: string }) {
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-4 pt-4">
-              {loading ? (
+              {loading && !draft.body ? (
                 <div className="flex flex-col items-center justify-center py-20 gap-4">
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                   <p className="text-sm text-muted-foreground">AI is composing your email based on transaction context...</p>
@@ -114,7 +155,7 @@ export function EmailPanel({ transactionId }: { transactionId: string }) {
                 disabled={loading} 
                 className="bg-primary hover:bg-primary/90"
               >
-                <Send className="mr-2 h-4 w-4" /> Send via GHL
+                {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="mr-2 h-4 w-4" />} Send via GHL
               </Button>
             </DialogFooter>
           </DialogContent>

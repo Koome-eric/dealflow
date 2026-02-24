@@ -1,27 +1,57 @@
+
 "use client";
 
-import { useState } from "react";
+import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Clock, AlertTriangle, MoreVertical, Plus } from "lucide-react";
+import { CheckCircle2, Clock, AlertTriangle, MoreVertical, Plus, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useCollection, useFirestore, useAuth } from "@/firebase";
+import { collection, query, where, updateDoc, doc, addDoc } from "firebase/firestore";
+import { Task } from "@/types";
+import { format, isPast, parseISO } from "date-fns";
 
-const MOCK_TASKS = [
-  { id: '1', title: 'Verify Earnest Money Deposit', due: 'Oct 12', role: 'Coordinator', status: 'completed' },
-  { id: '2', title: 'Schedule Home Inspection', due: 'Oct 15', role: 'Buyer Agent', status: 'pending' },
-  { id: '3', title: 'Upload Title Commitment', due: 'Oct 10', role: 'Attorney', status: 'pending' },
-  { id: '4', title: 'Request Termite Inspection', due: 'Oct 18', role: 'Coordinator', status: 'pending' },
-  { id: '5', title: 'Confirm Appraisal Order', due: 'Oct 14', role: 'Coordinator', status: 'pending' },
-];
+export function TaskList({ transactionId }: { transactionId: string }) {
+  const db = useFirestore();
+  const { user } = useAuth();
+  
+  const tasksQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, "tasks"), where("transactionId", "==", transactionId));
+  }, [db, transactionId]);
 
-export function TaskList() {
-  const [tasks, setTasks] = useState(MOCK_TASKS);
+  const { data: tasks, loading } = useCollection<Task>(tasksQuery);
 
-  const toggleTask = (id: string) => {
-    setTasks(prev => prev.map(t => t.id === id ? { ...t, status: t.status === 'completed' ? 'pending' : 'completed' } : t));
+  const toggleTask = (taskId: string, currentStatus: string) => {
+    if (!db) return;
+    const taskRef = doc(db, "tasks", taskId);
+    updateDoc(taskRef, { status: currentStatus === 'completed' ? 'pending' : 'completed' });
   };
+
+  const handleAddCustom = () => {
+    if (!db || !user) return;
+    addDoc(collection(db, "tasks"), {
+      transactionId,
+      title: "New Custom Task",
+      description: "Enter details here",
+      dueDate: new Date().toISOString(),
+      status: "pending",
+      assignedRole: "Coordinator",
+      createdAt: new Date().toISOString(),
+    });
+  };
+
+  if (loading) return <div className="p-8 text-center"><Loader2 className="animate-spin inline-block mr-2" /> Loading workflow...</div>;
+
+  const sortedTasks = [...(tasks || [])].sort((a, b) => {
+    if (a.status === 'completed' && b.status !== 'completed') return 1;
+    if (a.status !== 'completed' && b.status === 'completed') return -1;
+    return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+  });
+
+  const completedCount = tasks?.filter(t => t.status === 'completed').length || 0;
 
   return (
     <Card className="border-none shadow-sm">
@@ -31,16 +61,17 @@ export function TaskList() {
             <CheckCircle2 className="h-4 w-4 text-primary" /> Workflow Checklist
           </CardTitle>
           <CardDescription className="text-xs">
-            {tasks.filter(t => t.status === 'completed').length} of {tasks.length} tasks completed
+            {completedCount} of {tasks?.length || 0} tasks completed
           </CardDescription>
         </div>
-        <Button size="sm" variant="ghost" className="h-8 text-xs text-primary">
+        <Button size="sm" variant="ghost" className="h-8 text-xs text-primary" onClick={handleAddCustom}>
           <Plus className="mr-1 h-3 w-3" /> Custom Task
         </Button>
       </CardHeader>
       <CardContent className="pt-6 space-y-2">
-        {tasks.sort((a, b) => a.status === 'completed' ? 1 : -1).map((task) => {
-          const isOverdue = !task.status.includes('completed') && new Date(task.due) < new Date('Oct 14');
+        {sortedTasks.map((task) => {
+          const dueDate = parseISO(task.dueDate);
+          const isOverdue = task.status !== 'completed' && isPast(dueDate);
           
           return (
             <div 
@@ -53,7 +84,7 @@ export function TaskList() {
               <div className="flex items-center gap-4">
                 <Checkbox 
                   checked={task.status === 'completed'} 
-                  onCheckedChange={() => toggleTask(task.id)}
+                  onCheckedChange={() => toggleTask(task.id, task.status)}
                   className="rounded-full h-5 w-5 border-2"
                 />
                 <div className="flex flex-col">
@@ -62,9 +93,9 @@ export function TaskList() {
                   </span>
                   <div className="flex items-center gap-3">
                     <span className="text-[10px] text-muted-foreground flex items-center gap-1 font-medium">
-                      <Clock className="h-3 w-3" /> Due {task.due}
+                      <Clock className="h-3 w-3" /> Due {format(dueDate, "MMM d")}
                     </span>
-                    <span className="text-[10px] text-muted-foreground uppercase tracking-tight">{task.role}</span>
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-tight">{task.assignedRole}</span>
                   </div>
                 </div>
               </div>
@@ -81,6 +112,9 @@ export function TaskList() {
             </div>
           );
         })}
+        {sortedTasks.length === 0 && (
+          <p className="text-center py-8 text-sm text-muted-foreground">No tasks generated. Use "Custom Task" to start.</p>
+        )}
       </CardContent>
     </Card>
   );
