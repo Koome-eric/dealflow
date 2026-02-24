@@ -17,13 +17,12 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format, addDays } from "date-fns";
-import { CalendarIcon, Loader2, Sparkles, Home, FileText, ClipboardList, LogIn } from "lucide-react";
+import { CalendarIcon, Loader2, Sparkles, Home, FileText, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { generateTransactionChecklist } from "@/ai/flows/generate-transaction-checklist-flow";
-import { useFirestore, useUser, useAuth } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
 import { collection, doc, setDoc, addDoc } from "firebase/firestore";
-import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 
 const TEMPLATES = [
   { id: 'seller-cash', name: 'Seller Rep - Cash Buyer', desc: 'Accelerated workflow for cash transactions' },
@@ -35,8 +34,7 @@ const TEMPLATES = [
 export default function NewTransactionPage() {
   const router = useRouter();
   const db = useFirestore();
-  const auth = useAuth();
-  const { user, loading: loadingUser } = useUser();
+  const { user } = useUser();
   
   const [loading, setLoading] = useState(false);
   const [address, setAddress] = useState("");
@@ -53,18 +51,6 @@ export default function NewTransactionPage() {
     appraisalDeadline: null as Date | null,
   });
 
-  const handleLogin = async () => {
-    if (!auth) return;
-    try {
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-      toast({ title: "Welcome!", description: "You have signed in successfully." });
-    } catch (error) {
-      console.error(error);
-      toast({ title: "Login failed", description: "Could not authenticate with Google.", variant: "destructive" });
-    }
-  };
-
   const handleDateChange = (field: keyof typeof dates, value: Date | undefined) => {
     if (value) {
       setDates(prev => ({ ...prev, [field]: value }));
@@ -72,11 +58,6 @@ export default function NewTransactionPage() {
   };
 
   const handleCreate = async () => {
-    if (!user) {
-      toast({ title: "Login Required", description: "Please sign in to create a transaction.", variant: "destructive" });
-      return;
-    }
-
     if (!address) {
       toast({ title: "Address required", description: "Please enter a property address.", variant: "destructive" });
       return;
@@ -123,7 +104,7 @@ export default function NewTransactionPage() {
         earnestMoneyDeadline: dates.earnestMoneyDeadline.toISOString(),
         appraisalDeadline: dates.appraisalDeadline?.toISOString() || null,
         status: "active",
-        createdBy: user.uid,
+        createdBy: user?.uid || "system",
         createdAt: new Date().toISOString(),
       });
 
@@ -149,7 +130,7 @@ export default function NewTransactionPage() {
         transactionId,
         type: "system",
         description: `New transaction created with template: ${templateName}`,
-        createdBy: user.uid,
+        createdBy: user?.uid || "system",
         createdAt: new Date().toISOString(),
       });
 
@@ -162,32 +143,6 @@ export default function NewTransactionPage() {
       setLoading(false);
     }
   };
-
-  if (loadingUser) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground font-medium">Authenticating workspace...</p>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[60vh] gap-6 animate-in fade-in zoom-in-95 duration-500">
-        <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center">
-          <LogIn className="h-10 w-10 text-primary" />
-        </div>
-        <div className="text-center space-y-2">
-          <h2 className="text-2xl font-bold tracking-tight">Authentication Required</h2>
-          <p className="text-muted-foreground max-w-sm">Please sign in with your Google account to initialize new property transactions and checklists.</p>
-        </div>
-        <Button onClick={handleLogin} className="px-8 h-12 text-md font-semibold gap-2 shadow-lg shadow-primary/20">
-          <LogIn className="size-5" /> Sign in with Google
-        </Button>
-      </div>
-    );
-  }
 
   return (
     <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">

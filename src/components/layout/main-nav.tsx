@@ -1,6 +1,6 @@
+
 "use client";
 
-import Link from "disable-next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { 
@@ -8,8 +8,6 @@ import {
   Files, 
   PlusCircle, 
   Settings, 
-  LogOut,
-  LogIn,
   Building2
 } from "lucide-react";
 import { 
@@ -21,9 +19,6 @@ import {
   SidebarMenuButton, 
   SidebarMenuItem 
 } from "@/components/ui/sidebar";
-import { useAuth, useUser } from "@/firebase";
-import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
-import { toast } from "@/hooks/use-toast";
 import LinkNext from "next/link";
 
 const items = [
@@ -51,40 +46,6 @@ const items = [
 
 export function MainNav() {
   const pathname = usePathname();
-  const auth = useAuth();
-  const { user } = useUser();
-
-  const handleLogin = async () => {
-    if (!auth) return;
-    try {
-      const provider = new GoogleAuthProvider();
-      // Added custom parameter to force account selection if needed
-      provider.setCustomParameters({ prompt: 'select_account' });
-      const result = await signInWithPopup(auth, provider);
-      if (result.user) {
-        toast({ title: "Welcome!", description: `Signed in as ${result.user.displayName}` });
-      }
-    } catch (error: any) {
-      console.error("Auth Error:", error);
-      let message = "Could not authenticate with Google.";
-      if (error.code === 'auth/popup-blocked') {
-        message = "Popup was blocked by your browser. Please allow popups for this site.";
-      } else if (error.code === 'auth/operation-not-allowed') {
-        message = "Google Sign-in is not enabled in the Firebase Console.";
-      }
-      toast({ title: "Login failed", description: message, variant: "destructive" });
-    }
-  };
-
-  const handleLogout = async () => {
-    if (!auth) return;
-    try {
-      await signOut(auth);
-      toast({ title: "Signed out", description: "See you next time!" });
-    } catch (error) {
-      console.error(error);
-    }
-  };
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
@@ -124,29 +85,15 @@ export function MainNav() {
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter className="p-4 border-t border-sidebar-border/50">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            {user ? (
-              <SidebarMenuButton
-                onClick={handleLogout}
-                tooltip="Logout"
-                className="flex items-center gap-3 px-4 py-6 text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-destructive"
-              >
-                <LogOut className="size-5" />
-                <span className="group-data-[collapsible=icon]:hidden">Logout</span>
-              </SidebarMenuButton>
-            ) : (
-              <SidebarMenuButton
-                onClick={handleLogin}
-                tooltip="Login"
-                className="flex items-center gap-3 px-4 py-6 text-sidebar-foreground/80 hover:bg-sidebar-accent/50"
-              >
-                <LogIn className="size-5" />
-                <span className="group-data-[collapsible=icon]:hidden">Login with Google</span>
-              </SidebarMenuButton>
-            )}
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <div className="px-2 py-2 flex items-center gap-3">
+          <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-[10px] font-bold text-primary">
+            MA
+          </div>
+          <div className="grid flex-1 text-left text-xs leading-tight group-data-[collapsible=icon]:hidden">
+            <span className="truncate font-semibold">Mock Agent</span>
+            <span className="truncate text-muted-foreground">Demo Mode</span>
+          </div>
+        </div>
       </SidebarFooter>
     </Sidebar>
   );

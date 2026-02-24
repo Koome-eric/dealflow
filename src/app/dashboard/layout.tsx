@@ -1,3 +1,4 @@
+
 import { MainNav } from "@/components/layout/main-nav";
 import { SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 
@@ -18,11 +19,11 @@ export default function DashboardLayout({
           </div>
           <div className="flex items-center gap-4">
             <div className="flex flex-col items-end mr-2">
-              <span className="text-xs font-semibold">Alex Agent</span>
+              <span className="text-xs font-semibold">Mock Agent</span>
               <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Transaction Coordinator</span>
             </div>
             <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs border border-primary/20">
-              AA
+              MA
             </div>
           </div>
         </header>

@@ -2,22 +2,19 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Auth, onAuthStateChanged, User } from 'firebase/auth';
-import { useAuth } from '../provider';
+import { User } from 'firebase/auth';
 
+/**
+ * Mock user hook to bypass authentication requirements.
+ * Always returns a persistent mock user object.
+ */
 export function useUser() {
-  const auth = useAuth();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const mockUser = {
+    uid: "mock-agent-123",
+    displayName: "Mock Agent",
+    email: "agent@dealflow.com",
+    photoURL: null,
+  } as any;
 
-  useEffect(() => {
-    if (!auth) return;
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
-      setLoading(false);
-    });
-    return () => unsubscribe();
-  }, [auth]);
-
-  return { user, loading };
+  return { user: mockUser as User, loading: false };
 }
