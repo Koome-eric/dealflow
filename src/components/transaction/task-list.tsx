@@ -2,15 +2,35 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Clock, MoreVertical, Plus, Sparkles } from "lucide-react";
+import { CheckCircle2, Clock, MoreVertical, Plus, Sparkles, Calendar as CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format, isPast, parseISO, startOfDay, addDays } from "date-fns";
 import { toast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ParticipantRole } from "@/types";
 
 const INITIAL_TASKS = [
   { id: "task_1", title: "Review Earnest Money Receipt", dueDate: new Date().toISOString(), status: "pending", assignedRole: "Coordinator" },
@@ -20,8 +40,16 @@ const INITIAL_TASKS = [
   { id: "task_5", title: "Confirm Wire Instructions", dueDate: addDays(new Date(), 25).toISOString(), status: "pending", assignedRole: "Coordinator" },
 ];
 
+const ROLES: ParticipantRole[] = ['Seller', 'Buyer', 'Listing Agent', 'Buyer Agent', 'Attorney', 'Coordinator'];
+
 export function TaskList({ transactionId }: { transactionId: string }) {
   const [tasks, setTasks] = useState(INITIAL_TASKS);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [newTask, setNewTask] = useState({
+    title: "",
+    assignedRole: "Coordinator" as ParticipantRole,
+    dueDate: new Date(),
+  });
 
   const toggleTask = (taskId: string) => {
     setTasks(prev => prev.map(t => {
@@ -36,15 +64,23 @@ export function TaskList({ transactionId }: { transactionId: string }) {
     }));
   };
 
-  const addTask = () => {
-    const newTask = {
+  const handleAddTask = () => {
+    if (!newTask.title) {
+      toast({ title: "Title required", variant: "destructive" });
+      return;
+    }
+
+    const task = {
       id: `task_${Date.now()}`,
-      title: "New Custom Milestone",
-      dueDate: addDays(new Date(), 1).toISOString(),
+      title: newTask.title,
+      dueDate: newTask.dueDate.toISOString(),
       status: "pending" as const,
-      assignedRole: "Coordinator"
+      assignedRole: newTask.assignedRole
     };
-    setTasks(prev => [...prev, newTask]);
+
+    setTasks(prev => [...prev, task]);
+    setIsAddOpen(false);
+    setNewTask({ title: "", assignedRole: "Coordinator", dueDate: new Date() });
     toast({ title: "Task Added", description: "New milestone inserted into workflow." });
   };
 
@@ -65,9 +101,76 @@ export function TaskList({ transactionId }: { transactionId: string }) {
             </span>
           </div>
         </div>
-        <Button size="sm" onClick={addTask} className="h-9 px-4 rounded-full bg-primary hover:bg-primary/90 shadow-md shadow-primary/20">
-          <Plus className="mr-2 h-3 w-3" /> Add Milestone
-        </Button>
+
+        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" className="h-9 px-4 rounded-full bg-primary hover:bg-primary/90 shadow-md shadow-primary/20">
+              <Plus className="mr-2 h-3 w-3" /> Add Milestone
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="border-none shadow-2xl sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-primary font-black uppercase tracking-widest text-sm">
+                <Plus className="h-4 w-4" /> Create Custom Milestone
+              </DialogTitle>
+            </DialogHeader>
+            <div className="grid gap-6 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="title" className="text-xs font-bold uppercase text-muted-foreground">Milestone Description</Label>
+                <Input
+                  id="title"
+                  placeholder="e.g. Confirm termite inspection"
+                  className="bg-muted/20 border-none"
+                  value={newTask.title}
+                  onChange={(e) => setNewTask(prev => ({ ...prev, title: e.target.value }))}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-xs font-bold uppercase text-muted-foreground">Assigned Role</Label>
+                  <Select
+                    value={newTask.assignedRole}
+                    onValueChange={(v) => setNewTask(prev => ({ ...prev, assignedRole: v as ParticipantRole }))}
+                  >
+                    <SelectTrigger className="bg-muted/20 border-none">
+                      <SelectValue placeholder="Select Role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ROLES.map(role => (
+                        <SelectItem key={role} value={role}>{role}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs font-bold uppercase text-muted-foreground">Target Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" className="w-full justify-start text-left font-normal bg-muted/20 border-none">
+                        <CalendarIcon className="mr-2 h-3 w-3 text-primary" />
+                        {format(newTask.dueDate, "MMM d")}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={newTask.dueDate}
+                        onSelect={(d) => d && setNewTask(prev => ({ ...prev, dueDate: d }))}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+            </div>
+            <DialogFooter className="border-t pt-4">
+              <Button variant="ghost" className="font-bold text-xs uppercase" onClick={() => setIsAddOpen(false)}>Cancel</Button>
+              <Button onClick={handleAddTask} className="bg-primary hover:bg-primary/90 px-8 rounded-full font-black text-xs uppercase tracking-widest">
+                Add to Checklist
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </CardHeader>
       <CardContent className="pt-6 space-y-2">
         {tasks.map((task) => {
