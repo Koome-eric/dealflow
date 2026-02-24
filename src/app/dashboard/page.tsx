@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useState } from "react";
@@ -34,13 +33,13 @@ const DUMMY_ACTIVITIES = [
 
 export default function DashboardPage() {
   return (
-    <div className="space-y-8 animate-in fade-in duration-500 max-w-7xl mx-auto">
+    <div className="space-y-8 animate-in fade-in duration-500 max-w-7xl mx-auto pb-10">
       <div className="flex flex-col gap-1">
-        <h2 className="text-3xl font-bold tracking-tight">Executive Summary</h2>
-        <p className="text-muted-foreground">Real-time overview of your transaction pipeline and upcoming milestones.</p>
+        <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Executive Summary</h2>
+        <p className="text-sm text-muted-foreground">Real-time overview of your transaction pipeline and upcoming milestones.</p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { title: "Active Files", val: "12", sub: "+2 this week", icon: Home, color: "text-primary" },
           { title: "Closings (30d)", val: "5", sub: "$2.4M Volume", icon: TrendingUp, color: "text-accent" },
@@ -60,14 +59,14 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
+      <div className="grid gap-6 grid-cols-1 lg:grid-cols-7">
         <Card className="lg:col-span-4 shadow-sm border-none bg-card/50">
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <CardTitle>Recent Files</CardTitle>
               <CardDescription>Monitor progress on your priority listings.</CardDescription>
             </div>
-            <Button variant="outline" size="sm" asChild className="rounded-full px-4">
+            <Button variant="outline" size="sm" asChild className="rounded-full px-4 w-full sm:w-auto">
               <Link href="/transactions">View Portfolio</Link>
             </Button>
           </CardHeader>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -64,17 +63,17 @@ export default function NewTransactionPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
       <div className="flex flex-col gap-1">
-        <h2 className="text-3xl font-bold tracking-tight">Open New File</h2>
-        <p className="text-muted-foreground">Initialize property details and apply a workflow template.</p>
+        <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Open New File</h2>
+        <p className="text-sm text-muted-foreground">Initialize property details and apply a workflow template.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-8 space-y-6">
           <Card className="border-none shadow-sm">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+              <CardTitle className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 <Home className="h-4 w-4" /> Property Information
               </CardTitle>
             </CardHeader>
@@ -94,12 +93,12 @@ export default function NewTransactionPage() {
 
           <Card className="border-none shadow-sm">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+              <CardTitle className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 <ClipboardList className="h-4 w-4" /> Select Workflow Template
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {TEMPLATES.map((t) => (
                   <div 
                     key={t.id}
@@ -121,12 +120,12 @@ export default function NewTransactionPage() {
 
           <Card className="border-none shadow-sm">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
+              <CardTitle className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 <FileText className="h-4 w-4" /> Key Contract Dates
               </CardTitle>
-              <CardDescription>Task deadlines will pivot around these entries.</CardDescription>
+              <CardDescription className="text-xs">Task deadlines will pivot around these entries.</CardDescription>
             </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-6">
+            <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               {[
                 { label: "Listing Date", key: "listingDate" },
                 { label: "Binding Date", key: "bindingDate" },
